@@ -1,4 +1,5 @@
 import type { PixelBounds } from './allocate';
+import { applyClip, createVisibility, rectIntersectsClip, type ClipBox } from './visibility';
 
 const TEXT_GROUPS = new Set([3, 4, 5, 7]);
 const MAX_SVG_CACHE = 64;
@@ -9,17 +10,9 @@ interface FontMetrics {
   fontH: number;
 }
 
-interface ClipBox {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
 export interface PendingSvgDraw {
   group: number;
-  rect: DOMRect;
-  clip: ClipBox | null;
+  element: SVGSVGElement;
   image: HTMLImageElement;
 }
 
@@ -32,90 +25,6 @@ const svgImageCache = new Map<string, HTMLImageElement>();
 
 function groupColor(g: number): string {
   return `rgb(${(g + 1) * 20},0,0)`;
-}
-
-function isElementHidden(cs: CSSStyleDeclaration): boolean {
-  if (cs.display === 'none' || cs.visibility === 'hidden') return true;
-  // Ignore visually-hidden (.sr-only) elements such as diagramAlt
-  if (
-    cs.position === 'absolute' &&
-    cs.overflow === 'hidden' &&
-    (cs.width === '1px' || cs.height === '1px')
-  ) {
-    return true;
-  }
-  return false;
-}
-
-function intersectClipBox(a: ClipBox | null, b: ClipBox): ClipBox {
-  if (!a) return b;
-  const l = Math.max(a.left, b.left);
-  const t = Math.max(a.top, b.top);
-  const r = Math.min(a.left + a.width, b.left + b.width);
-  const bt = Math.min(a.top + a.height, b.top + b.height);
-  return { left: l, top: t, width: Math.max(0, r - l), height: Math.max(0, bt - t) };
-}
-
-function getContainerInnerBox(el: HTMLElement): ClipBox {
-  const r = el.getBoundingClientRect();
-  const left = r.left + (el.clientLeft || 0);
-  const top = r.top + (el.clientTop || 0);
-  const width = el.clientWidth > 0 ? el.clientWidth : r.width;
-  const height = el.clientHeight > 0 ? el.clientHeight : r.height;
-  return { left, top, width, height };
-}
-
-function rectIntersectsClip(
-  left: number,
-  top: number,
-  right: number,
-  bottom: number,
-  clip: ClipBox | null,
-): boolean {
-  if (!clip) return true;
-  if (clip.width <= 0 || clip.height <= 0) return false;
-  return (
-    right > clip.left &&
-    left < clip.left + clip.width &&
-    bottom > clip.top &&
-    top < clip.top + clip.height
-  );
-}
-
-function getScrollClip(
-  el: HTMLElement,
-  stopAt: HTMLElement,
-  scrollContainer?: HTMLElement,
-): ClipBox | null {
-  let clip: ClipBox | null = null;
-  let sawScrollContainer = false;
-  let cur: HTMLElement | null = el.parentElement;
-  while (cur && cur !== stopAt.parentElement) {
-    if (cur === scrollContainer) {
-      sawScrollContainer = true;
-      clip = intersectClipBox(clip, getContainerInnerBox(cur));
-    } else {
-      const cs = getComputedStyle(cur);
-      const ox = cs.overflowX;
-      const oy = cs.overflowY;
-      if (ox === 'auto' || ox === 'scroll' || oy === 'auto' || oy === 'scroll') {
-        clip = intersectClipBox(clip, getContainerInnerBox(cur));
-      }
-    }
-    if (cur === stopAt && (!scrollContainer || sawScrollContainer)) break;
-    cur = cur.parentElement;
-  }
-
-  if (
-    scrollContainer &&
-    !sawScrollContainer &&
-    (scrollContainer === el ||
-      (typeof scrollContainer.contains === 'function' && scrollContainer.contains(el)))
-  ) {
-    clip = intersectClipBox(clip, getContainerInnerBox(scrollContainer));
-  }
-
-  return clip;
 }
 
 function applyTextTransform(word: string, transform: string): string {
@@ -162,9 +71,12 @@ function serializeSvgForRaster(svgEl: SVGSVGElement, w: number, h: number): stri
   const dstEls = clone.querySelectorAll('*');
   for (let i = 0; i < srcEls.length && i < dstEls.length; i++) {
     const src = srcEls[i];
-    if (src.classList.length === 0) continue;
     const dst = dstEls[i];
+    if (!(dst instanceof SVGElement)) continue;
     const ecs = getComputedStyle(src);
+    if (ecs.display === 'none' || ecs.contentVisibility === 'hidden') dst.style.display = 'none';
+    dst.style.visibility = ecs.visibility;
+    if (src.classList.length === 0) continue;
     if (ecs.stroke && ecs.stroke !== 'none' && !dst.hasAttribute('stroke')) {
       dst.setAttribute('stroke', '#000');
     }
@@ -216,32 +128,29 @@ export async function prepareSvgDraws(
   options?: { scrollContainer?: HTMLElement },
 ): Promise<PendingSvgDraw[]> {
   const groupEls = sectionEl.querySelectorAll<HTMLElement>('[data-group]');
+  const visibility = createVisibility(options?.scrollContainer);
   const jobs: Array<{
     group: number;
+    element: SVGSVGElement;
     rect: DOMRect;
-    clip: ClipBox | null;
     markup: string;
   }> = [];
 
   for (const el of groupEls) {
     const g = Number(el.dataset.group);
     if (!TEXT_GROUPS.has(g)) continue;
-    const elCs = getComputedStyle(el);
-    if (el.hidden || isElementHidden(elCs)) continue;
 
     const svgs = el.querySelectorAll('svg');
     if (svgs.length === 0) continue;
 
-    const clip = getScrollClip(el, sectionEl, options?.scrollContainer);
     for (const svgEl of svgs) {
       if (svgEl.closest('[data-group]') !== el) continue;
-      const svgCs = getComputedStyle(svgEl);
-      if (isElementHidden(svgCs)) continue;
+      const { visible, childrenSuppressed, clip } = visibility(svgEl);
+      if (!visible || childrenSuppressed) continue;
       const rect = svgEl.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) continue;
-      if (!rectIntersectsClip(rect.left, rect.top, rect.right, rect.bottom, clip)) continue;
+      if (!rectIntersectsClip(rect, clip)) continue;
       const markup = serializeSvgForRaster(svgEl, rect.width, rect.height);
-      jobs.push({ group: g, rect, clip, markup });
+      jobs.push({ group: g, element: svgEl, rect, markup });
     }
   }
 
@@ -257,8 +166,7 @@ export async function prepareSvgDraws(
     if (img) {
       ready.push({
         group: jobs[i].group,
-        rect: jobs[i].rect,
-        clip: jobs[i].clip,
+        element: jobs[i].element,
         image: img,
       });
     }
@@ -272,14 +180,13 @@ let svgScratchCtx: CanvasRenderingContext2D | null = null;
 function drawTintedSvg(
   ctx: CanvasRenderingContext2D,
   item: PendingSvgDraw,
+  rect: DOMRect,
+  clip: ClipBox | null,
   bounds: PixelBounds,
   boxes?: PixelBounds[],
 ): void {
-  if (!rectIntersectsClip(item.rect.left, item.rect.top, item.rect.right, item.rect.bottom, item.clip)) {
-    return;
-  }
-  const w = Math.ceil(item.rect.width);
-  const h = Math.ceil(item.rect.height);
+  const w = Math.ceil(rect.width);
+  const h = Math.ceil(rect.height);
   if (w <= 0 || h <= 0) return;
 
   if (!svgScratchCanvas) {
@@ -295,26 +202,22 @@ function drawTintedSvg(
   sctx.save();
   sctx.globalCompositeOperation = 'source-over';
   sctx.clearRect(0, 0, w, h);
-  sctx.drawImage(item.image, 0, 0, item.rect.width, item.rect.height);
+  sctx.drawImage(item.image, 0, 0, rect.width, rect.height);
   sctx.globalCompositeOperation = 'source-in';
   sctx.fillStyle = groupColor(item.group);
   sctx.fillRect(0, 0, w, h);
   sctx.restore();
 
   ctx.save();
-  if (item.clip) {
-    ctx.beginPath();
-    ctx.rect(item.clip.left, item.clip.top, item.clip.width, item.clip.height);
-    ctx.clip();
-  }
+  applyClip(ctx, clip);
   ctx.drawImage(
     svgScratchCanvas,
     0,
     0,
     w,
     h,
-    item.rect.left,
-    item.rect.top,
+    rect.left,
+    rect.top,
     w,
     h,
   );
@@ -322,25 +225,25 @@ function drawTintedSvg(
 
   expandClippedBounds(
     bounds,
-    item.rect.left,
-    item.rect.top,
-    item.rect.right,
-    item.rect.bottom,
+    rect.left,
+    rect.top,
+    rect.right,
+    rect.bottom,
     2,
     2,
-    item.clip,
+    clip,
   );
   if (boxes) {
     const svgBox: PixelBounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
     expandClippedBounds(
       svgBox,
-      item.rect.left,
-      item.rect.top,
-      item.rect.right,
-      item.rect.bottom,
+      rect.left,
+      rect.top,
+      rect.right,
+      rect.bottom,
       2,
       2,
-      item.clip,
+      clip,
     );
     if (svgBox.maxX > svgBox.minX && svgBox.maxY > svgBox.minY) {
       boxes.push(svgBox);
@@ -365,8 +268,8 @@ function expandClippedBounds(
   if (clip) {
     l = Math.max(l, clip.left);
     t = Math.max(t, clip.top);
-    r = Math.min(r, clip.left + clip.width);
-    b = Math.min(b, clip.top + clip.height);
+    r = Math.min(r, clip.right);
+    b = Math.min(b, clip.bottom);
     if (r <= l || b <= t) return;
   }
   if (l < bounds.minX) bounds.minX = l;
@@ -388,22 +291,13 @@ export function drawSectionDom(
 ): void {
   const groupEls = sectionEl.querySelectorAll<HTMLElement>('[data-group]');
   const metricsCache = new Map<string, FontMetrics>();
-  const styleCache = new Map<Element, CSSStyleDeclaration>();
+  const visibility = createVisibility(options?.scrollContainer);
   const range = document.createRange();
   const supportsLetterSpacing = 'letterSpacing' in (ctx as unknown as Record<string, unknown>);
   const boxes = options?.boxes;
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-
-  const getStyle = (el: Element): CSSStyleDeclaration => {
-    let cs = styleCache.get(el);
-    if (!cs) {
-      cs = getComputedStyle(el);
-      styleCache.set(el, cs);
-    }
-    return cs;
-  };
 
   const getMetrics = (font: string, fontSizePx: number): FontMetrics => {
     let m = metricsCache.get(font);
@@ -421,11 +315,7 @@ export function drawSectionDom(
     const g = Number(el.dataset.group);
     if (!TEXT_GROUPS.has(g)) continue;
 
-    const elCs = getStyle(el);
-    if (el.hidden || isElementHidden(elCs)) continue;
-
-    const clip = getScrollClip(el, sectionEl, options?.scrollContainer);
-    if (clip && (clip.width <= 0 || clip.height <= 0)) continue;
+    const { style: elCs, visible, childrenSuppressed, clip } = visibility(el);
 
     const elBox: PixelBounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
 
@@ -434,11 +324,9 @@ export function drawSectionDom(
       rect: DOMRect,
       cs: CSSStyleDeclaration,
       metrics: FontMetrics,
+      textClip: ClipBox | null,
     ): void => {
-      if (rect.width <= 0 || rect.height <= 0) return;
-      if (!rectIntersectsClip(rect.left - 16, rect.top - 8, rect.right + 16, rect.bottom + 8, clip)) {
-        return;
-      }
+      if (!rectIntersectsClip(rect, textClip)) return;
       const baselineY = rect.top + (rect.height - metrics.fontH) * 0.5 + metrics.ascent;
       const ls = cs.letterSpacing;
       if (supportsLetterSpacing) {
@@ -455,27 +343,21 @@ export function drawSectionDom(
       } else {
         ctx.fillText(text, rect.left, baselineY);
       }
-      expandClippedBounds(bounds, rect.left, rect.top, rect.right, rect.bottom, 16, 8, clip);
+      expandClippedBounds(bounds, rect.left, rect.top, rect.right, rect.bottom, 16, 8, textClip);
       if (boxes) {
-        expandClippedBounds(elBox, rect.left, rect.top, rect.right, rect.bottom, 16, 8, clip);
+        expandClippedBounds(elBox, rect.left, rect.top, rect.right, rect.bottom, 16, 8, textClip);
       }
     };
 
     ctx.save();
-    if (clip) {
-      ctx.beginPath();
-      ctx.rect(clip.left, clip.top, clip.width, clip.height);
-      ctx.clip();
-    }
 
     const color = groupColor(g);
     ctx.fillStyle = color;
     ctx.strokeStyle = color;
 
-    let activeFont = '';
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let node: Node | null;
-    while ((node = walker.nextNode())) {
+    while (!childrenSuppressed && (node = walker.nextNode())) {
       const val = node.nodeValue;
       if (!val || !/\S/.test(val)) continue;
 
@@ -484,14 +366,14 @@ export function drawSectionDom(
       if (parent.closest('svg')) continue;
       if (parent.closest('[data-group]') !== el) continue;
 
-      const cs = getStyle(parent);
-      if (isElementHidden(cs)) continue;
+      const { style: cs, visible: textVisible, childrenSuppressed: textSuppressed, closedDetails, childClip } = visibility(parent);
+      if (!textVisible || textSuppressed || closedDetails) continue;
+
+      ctx.save();
+      applyClip(ctx, childClip);
 
       const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      if (font !== activeFont) {
-        ctx.font = font;
-        activeFont = font;
-      }
+      ctx.font = font;
       const metrics = getMetrics(font, parseFloat(cs.fontSize) || 16);
 
       const wordRe = /\S+/g;
@@ -506,7 +388,7 @@ export function drawSectionDom(
 
         if (rects.length === 1) {
           const word = applyTextTransform(match[0], cs.textTransform);
-          drawRunAtRect(word, rects[0], cs, metrics);
+          drawRunAtRect(word, rects[0], cs, metrics, childClip);
         } else {
           // Word wrapped or split across inline fragments: draw per code point.
           let rawIdx = start;
@@ -524,20 +406,22 @@ export function drawSectionDom(
                     : cs.textTransform === 'capitalize' && rawIdx === start
                       ? rawChar.toUpperCase()
                       : rawChar;
-              drawRunAtRect(charText, chRects[0], cs, metrics);
+              drawRunAtRect(charText, chRects[0], cs, metrics, childClip);
             }
             rawIdx += step;
           }
         }
       }
+      ctx.restore();
     }
 
-    // Buttons (a.pill): also stroke the rounded outline (2.5px).
-    if (g === 5 && (el.classList.contains('pill') || el.tagName === 'A' || el.tagName === 'BUTTON')) {
+    // Sample the outline only when the DOM button actually paints a border.
+    if (visible && g === 5 && (el.classList.contains('pill') || el.tagName === 'A' || el.tagName === 'BUTTON')) {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0 && rectIntersectsClip(r.left, r.top, r.right, r.bottom, clip)) {
-        const lw = parseFloat(elCs.borderTopWidth) || 2.5;
-        const br = parseFloat(elCs.borderTopLeftRadius) || Math.min(r.width, r.height) * 0.5;
+      const lw = parseFloat(elCs.borderTopWidth) || 0;
+      if (lw > 0 && elCs.borderTopStyle !== 'none' && elCs.borderTopStyle !== 'hidden' && rectIntersectsClip(r, clip)) {
+        applyClip(ctx, clip);
+        const br = parseFloat(elCs.borderTopLeftRadius) || 0;
         const inset = lw * 0.5;
         const rx = Math.max(0, br - inset);
         ctx.lineWidth = lw;
@@ -564,6 +448,10 @@ export function drawSectionDom(
   }
 
   for (const svgItem of svgDraws) {
-    drawTintedSvg(ctx, svgItem, bounds, boxes);
+    if (!sectionEl.contains(svgItem.element)) continue;
+    const { visible, childrenSuppressed, clip } = visibility(svgItem.element);
+    if (!visible || childrenSuppressed) continue;
+    const rect = svgItem.element.getBoundingClientRect();
+    if (rectIntersectsClip(rect, clip)) drawTintedSvg(ctx, svgItem, rect, clip, bounds, boxes);
   }
 }

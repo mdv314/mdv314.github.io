@@ -5,10 +5,10 @@ use core::panic::PanicInfo;
 
 pub const MAX: usize = 120_000;
 
-const CLOUD_END_S: f32 = 0.3;
-const DELAY_MAX_S: f32 = 0.2;
-const RAMP_S: f32 = 0.3;
-const SETTLED_K_S: f32 = CLOUD_END_S + DELAY_MAX_S + RAMP_S;
+const CLOUD_END_S: f32 = 0.40;
+const REFORM_END_S: f32 = 1.40;
+const CLOUD_RATE: f32 = 4.5;
+const REFORM_RATE: f32 = 8.0;
 const EYE_BLEND_PX: f32 = 4.0;
 
 #[panic_handler]
@@ -29,7 +29,6 @@ struct EngineBuffers {
     tgt_y: [f32; MAX],
     cloud_x: [f32; MAX],
     cloud_y: [f32; MAX],
-    delay: [f32; MAX],
     out: [f32; MAX * 4], // [x, y, speed, distToTarget] * MAX
     group: [u8; MAX],
 }
@@ -50,7 +49,6 @@ static BUFFERS: SyncCell<EngineBuffers> = SyncCell(UnsafeCell::new(EngineBuffers
     tgt_y: [0.0; MAX],
     cloud_x: [0.0; MAX],
     cloud_y: [0.0; MAX],
-    delay: [0.0; MAX],
     out: [0.0; MAX * 4],
     group: [0; MAX],
 }));
@@ -233,7 +231,6 @@ pub extern "C" fn set_count(n: u32) {
             b.pos_y[i] = b.tgt_y[i];
             b.vel_x[i] = 0.0;
             b.vel_y[i] = 0.0;
-            b.delay[i] = 0.0;
         }
         m.init_n = clamped;
     }
@@ -268,7 +265,6 @@ pub extern "C" fn seed(n: u32, w: f32, h: f32) {
             b.tgt_x[i] = x;
             b.tgt_y[i] = y;
             b.group[i] = 255;
-            b.delay[i] = 0.0;
         }
         let dx = x - b.tgt_x[i];
         let dy = y - b.tgt_y[i];
@@ -297,7 +293,6 @@ pub extern "C" fn snap() {
         b.pos_y[i] = ty;
         b.vel_x[i] = 0.0;
         b.vel_y[i] = 0.0;
-        b.delay[i] = 0.0;
         let base = i * 4;
         b.out[base] = tx;
         b.out[base + 1] = ty;
@@ -313,12 +308,9 @@ pub extern "C" fn begin_transition(cloud_cx: f32, cloud_cy: f32) {
     m.since = 0.0;
     let n = m.n;
     for i in 0..n {
-        b.vel_x[i] += (rnd(&mut m.rng) - 0.5) * 70.0;
-        b.vel_y[i] += (rnd(&mut m.rng) - 0.5) * 70.0;
-        b.delay[i] = rnd(&mut m.rng) * DELAY_MAX_S;
         let a = rnd(&mut m.rng) * 6.2831853;
         let u = unit_to_gaussian_u(rnd(&mut m.rng));
-        let r = sqrtf(-2.0 * lnf(u)) * 105.0;
+        let r = sqrtf(-2.0 * lnf(u)) * 170.0;
         let (sa, ca) = sincosf(a);
         b.cloud_x[i] = cloud_cx + ca * r * 1.7;
         b.cloud_y[i] = cloud_cy + sa * r * 0.85;
@@ -329,7 +321,6 @@ pub extern "C" fn begin_transition(cloud_cx: f32, cloud_cy: f32) {
 #[inline(always)]
 fn step_scalar_range(
     b: &mut EngineBuffers,
-    since: f32,
     start: usize,
     end: usize,
     dt: f32,
@@ -345,9 +336,6 @@ fn step_scalar_range(
     py: f32,
     pointer_on: bool,
 ) {
-    let in_cloud = since < CLOUD_END_S;
-    let settled_k = since >= SETTLED_K_S;
-    let k_cloud = k * 0.22;
     let k_spare = k * 0.3;
     let f_inner = f * 0.6;
     let f_pull = f * pull;
@@ -356,26 +344,11 @@ fn step_scalar_range(
     for i in start..end {
         let tx = b.tgt_x[i];
         let ty = b.tgt_y[i];
-        let (gx, gy, k_eff) = if b.group[i] == 255 {
-            (tx, ty, k_spare)
-        } else if in_cloud {
-            (b.cloud_x[i], b.cloud_y[i], k_cloud)
-        } else if settled_k {
-            (tx, ty, k)
-        } else {
-            let mut a = (since - CLOUD_END_S - b.delay[i]) * (1.0 / RAMP_S);
-            if a < 0.0 {
-                a = 0.0;
-            } else if a > 1.0 {
-                a = 1.0;
-            }
-            (tx, ty, k * a * a)
-        };
-
+        let k_eff = if b.group[i] == 255 { k_spare } else { k };
         let mut x = b.pos_x[i];
         let mut y = b.pos_y[i];
-        let mut ax = (gx - x) * k_eff;
-        let mut ay = (gy - y) * k_eff;
+        let mut ax = (tx - x) * k_eff;
+        let mut ay = (ty - y) * k_eff;
 
         if pointer_on {
             let dx = x - px;
@@ -423,7 +396,6 @@ fn step_scalar_range(
 #[inline(always)]
 unsafe fn step_simd(
     b: &mut EngineBuffers,
-    since: f32,
     simd_end: usize,
     dt: f32,
     k: f32,
@@ -440,16 +412,10 @@ unsafe fn step_simd(
 ) {
     use core::arch::wasm32::*;
 
-    let in_cloud = since < CLOUD_END_S;
-    let settled_k = since >= SETTLED_K_S;
-
     let v_dt = f32x4_splat(dt);
     let v_damp_dt = f32x4_splat(damp_dt);
     let v_k = f32x4_splat(k);
-    let v_k_cloud = f32x4_splat(k * 0.22);
     let v_k_spare = f32x4_splat(k * 0.3);
-    let v_since_sub = f32x4_splat(since - CLOUD_END_S);
-    let v_inv_ramp = f32x4_splat(1.0 / RAMP_S);
     let v_zero = f32x4_splat(0.0);
     let v_one = f32x4_splat(1.0);
     let v_255 = i32x4_splat(255);
@@ -472,9 +438,6 @@ unsafe fn step_simd(
     let vy_ptr = b.vel_y.as_mut_ptr();
     let tx_ptr = b.tgt_x.as_ptr();
     let ty_ptr = b.tgt_y.as_ptr();
-    let cx_ptr = b.cloud_x.as_ptr();
-    let cy_ptr = b.cloud_y.as_ptr();
-    let delay_ptr = b.delay.as_ptr();
     let grp_ptr = b.group.as_ptr();
     let out_ptr = b.out.as_mut_ptr();
 
@@ -488,28 +451,11 @@ unsafe fn step_simd(
         let g32 = u32x4_extend_low_u16x8(g16);
         let is_spare = i32x4_eq(g32, v_255);
 
-        let (gx, gy, k_eff) = if in_cloud {
-            let cx = v128_load(cx_ptr.add(i) as *const v128);
-            let cy = v128_load(cy_ptr.add(i) as *const v128);
-            (
-                v128_bitselect(tx, cx, is_spare),
-                v128_bitselect(ty, cy, is_spare),
-                v128_bitselect(v_k_spare, v_k_cloud, is_spare),
-            )
-        } else if settled_k {
-            (tx, ty, v128_bitselect(v_k_spare, v_k, is_spare))
-        } else {
-            let dly = v128_load(delay_ptr.add(i) as *const v128);
-            let raw = f32x4_mul(f32x4_sub(v_since_sub, dly), v_inv_ramp);
-            let a = f32x4_pmax(f32x4_pmin(raw, v_one), v_zero);
-            let k_norm = f32x4_mul(v_k, f32x4_mul(a, a));
-            (tx, ty, v128_bitselect(v_k_spare, k_norm, is_spare))
-        };
-
+        let k_eff = v128_bitselect(v_k_spare, v_k, is_spare);
         let mut x = v128_load(px_ptr.add(i) as *const v128);
         let mut y = v128_load(py_ptr.add(i) as *const v128);
-        let mut ax = f32x4_mul(f32x4_sub(gx, x), k_eff);
-        let mut ay = f32x4_mul(f32x4_sub(gy, y), k_eff);
+        let mut ax = f32x4_mul(f32x4_sub(tx, x), k_eff);
+        let mut ay = f32x4_mul(f32x4_sub(ty, y), k_eff);
 
         if pointer_on {
             let dx = f32x4_sub(x, v_px);
@@ -591,12 +537,45 @@ pub extern "C" fn step(
     }
     let b = unsafe { buffers() };
     let m = unsafe { meta() };
-    if m.since < 100.0 {
+    let previous = m.since;
+    if previous < 100.0 {
         m.since += dt;
     }
     let since = m.since;
     let n = m.n;
     if n == 0 {
+        return;
+    }
+
+    if previous < REFORM_END_S {
+        let cloud_dt = (since.min(CLOUD_END_S) - previous).max(0.0);
+        let reform_dt = (since - previous.max(CLOUD_END_S)).max(0.0);
+        let cloud_remaining = expf(-CLOUD_RATE * cloud_dt);
+        let reform_remaining = if since >= REFORM_END_S {
+            0.0
+        } else {
+            expf(-REFORM_RATE * reform_dt)
+        };
+
+        for i in 0..n {
+            let old_x = b.pos_x[i];
+            let old_y = b.pos_y[i];
+            let tx = b.tgt_x[i];
+            let ty = b.tgt_y[i];
+            let (cx, cy) = if b.group[i] == 255 { (tx, ty) } else { (b.cloud_x[i], b.cloud_y[i]) };
+            let x = tx + (if cloud_dt > 0.0 { cx + (old_x - cx) * cloud_remaining - tx } else { old_x - tx }) * reform_remaining;
+            let y = ty + (if cloud_dt > 0.0 { cy + (old_y - cy) * cloud_remaining - ty } else { old_y - ty }) * reform_remaining;
+            let dx = x - tx;
+            let dy = y - ty;
+            let mx = x - old_x;
+            let my = y - old_y;
+            b.pos_x[i] = x;
+            b.pos_y[i] = y;
+            b.vel_x[i] = 0.0;
+            b.vel_y[i] = 0.0;
+            let speed = if reform_remaining == 0.0 { 0.0 } else { sqrtf(mx * mx + my * my) / dt };
+            b.out[i * 4..i * 4 + 4].copy_from_slice(&[x, y, speed, sqrtf(dx * dx + dy * dy)]);
+        }
         return;
     }
 
@@ -610,13 +589,13 @@ pub extern "C" fn step(
         let simd_end = n & !3;
         unsafe {
             step_simd(
-                b, since, simd_end, dt, k, damp_dt, r2, inv_r, f, inner_r, pull, swirl, px, py,
+                b, simd_end, dt, k, damp_dt, r2, inv_r, f, inner_r, pull, swirl, px, py,
                 ptr_on,
             );
         }
         if simd_end < n {
             step_scalar_range(
-                b, since, simd_end, n, dt, k, damp_dt, r2, inv_r, f, inner_r, pull, swirl, px, py,
+                b, simd_end, n, dt, k, damp_dt, r2, inv_r, f, inner_r, pull, swirl, px, py,
                 ptr_on,
             );
         }
@@ -625,7 +604,7 @@ pub extern "C" fn step(
     #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
     {
         step_scalar_range(
-            b, since, 0, n, dt, k, damp_dt, r2, inv_r, f, inner_r, pull, swirl, px, py, ptr_on,
+            b, 0, n, dt, k, damp_dt, r2, inv_r, f, inner_r, pull, swirl, px, py, ptr_on,
         );
     }
 }

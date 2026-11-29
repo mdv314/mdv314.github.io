@@ -2,11 +2,10 @@ import type { Engine, EngineParams, Targets } from '../types.ts';
 
 const MAX = 120_000;
 
-const CLOUD_END_S = Math.fround(0.3);
-const DELAY_MAX_S = Math.fround(0.2);
-const RAMP_S = Math.fround(0.3);
-const SETTLED_K_S = Math.fround(Math.fround(CLOUD_END_S + DELAY_MAX_S) + RAMP_S);
-const INV_RAMP_S = Math.fround(1 / RAMP_S);
+const CLOUD_END_S = Math.fround(0.40);
+const REFORM_END_S = Math.fround(1.40);
+const CLOUD_RATE = 4.5;
+const REFORM_RATE = 8;
 const EYE_BLEND_PX = 4;
 
 export const GAUSSIAN_U_MIN = 1 / 16_777_216;
@@ -38,7 +37,6 @@ export function createJsEngine(): SnapEngine {
   const tgtY = new Float32Array(MAX);
   const cloudX = new Float32Array(MAX);
   const cloudY = new Float32Array(MAX);
-  const delay = new Float32Array(MAX);
   const group = new Uint8Array(MAX);
   const out = new Float32Array(MAX * 4);
 
@@ -83,7 +81,6 @@ export function createJsEngine(): SnapEngine {
           posY[i] = tgtY[i];
           velX[i] = 0;
           velY[i] = 0;
-          delay[i] = 0;
         }
         initN = clamped;
       }
@@ -105,12 +102,9 @@ export function createJsEngine(): SnapEngine {
     beginTransition(cloudCx: number, cloudCy: number): void {
       since = 0;
       for (let i = 0; i < n; i++) {
-        velX[i] += (rnd() - 0.5) * 70;
-        velY[i] += (rnd() - 0.5) * 70;
-        delay[i] = rnd() * DELAY_MAX_S;
         const a = rnd() * 6.2831853;
         const u = unitToGaussianU(rnd());
-        const r = Math.sqrt(-2 * Math.log(u)) * 105;
+        const r = Math.sqrt(-2 * Math.log(u)) * 170;
         cloudX[i] = cloudCx + Math.cos(a) * r * 1.7;
         cloudY[i] = cloudCy + Math.sin(a) * r * 0.85;
       }
@@ -125,7 +119,6 @@ export function createJsEngine(): SnapEngine {
         posY[i] = ty;
         velX[i] = 0;
         velY[i] = 0;
-        delay[i] = 0;
         const base = i * 4;
         out[base] = tx;
         out[base + 1] = ty;
@@ -137,8 +130,42 @@ export function createJsEngine(): SnapEngine {
     step(dt: number, p: EngineParams): void {
       if (dt <= 0) return;
       const dt32 = Math.fround(dt);
+      const previous = since;
       if (since < 100) since = Math.fround(since + dt32);
       if (n === 0) return;
+
+      if (previous < REFORM_END_S) {
+        const cloudDt = Math.max(0, Math.min(since, CLOUD_END_S) - previous);
+        const reformDt = Math.max(0, since - Math.max(previous, CLOUD_END_S));
+        const cloudRemaining = Math.exp(-CLOUD_RATE * cloudDt);
+        const reformRemaining = since >= REFORM_END_S ? 0 : Math.exp(-REFORM_RATE * reformDt);
+        for (let i = 0; i < n; i++) {
+          const oldX = posX[i];
+          const oldY = posY[i];
+          const tx = tgtX[i];
+          const ty = tgtY[i];
+          const cx = group[i] === 255 ? tx : cloudX[i];
+          const cy = group[i] === 255 ? ty : cloudY[i];
+          const fromX = cloudDt > 0 ? cx + (oldX - cx) * cloudRemaining : oldX;
+          const fromY = cloudDt > 0 ? cy + (oldY - cy) * cloudRemaining : oldY;
+          const x = Math.fround(tx + (fromX - tx) * reformRemaining);
+          const y = Math.fround(ty + (fromY - ty) * reformRemaining);
+          posX[i] = x;
+          posY[i] = y;
+          velX[i] = 0;
+          velY[i] = 0;
+          const base = i * 4;
+          out[base] = x;
+          out[base + 1] = y;
+          const mx = x - oldX;
+          const my = y - oldY;
+          const dx = x - tx;
+          const dy = y - ty;
+          out[base + 2] = reformRemaining === 0 ? 0 : Math.sqrt(mx * mx + my * my) / dt32;
+          out[base + 3] = Math.sqrt(dx * dx + dy * dy);
+        }
+        return;
+      }
 
       const dampDt = p.damp <= 0 ? 0 : p.damp >= 1 ? 1 : Math.pow(p.damp, dt * 60);
       const k = p.k;
@@ -153,43 +180,16 @@ export function createJsEngine(): SnapEngine {
       const fPull = p.F * p.pull;
       const fSwirl = p.F * p.swirl;
 
-      const inCloud = since < CLOUD_END_S;
-      const settledK = since >= SETTLED_K_S;
-      const kCloud = k * 0.22;
       const kSpare = k * 0.3;
 
       for (let i = 0; i < n; i++) {
         const tx = tgtX[i];
         const ty = tgtY[i];
-        let gx: number;
-        let gy: number;
-        let kEff: number;
-
-        if (group[i] === 255) {
-          gx = tx;
-          gy = ty;
-          kEff = kSpare;
-        } else if (inCloud) {
-          gx = cloudX[i];
-          gy = cloudY[i];
-          kEff = kCloud;
-        } else if (settledK) {
-          gx = tx;
-          gy = ty;
-          kEff = k;
-        } else {
-          let a = (since - CLOUD_END_S - delay[i]) * INV_RAMP_S;
-          if (a < 0) a = 0;
-          else if (a > 1) a = 1;
-          gx = tx;
-          gy = ty;
-          kEff = k * a * a;
-        }
-
+        const kEff = group[i] === 255 ? kSpare : k;
         let x = posX[i];
         let y = posY[i];
-        let ax = (gx - x) * kEff;
-        let ay = (gy - y) * kEff;
+        let ax = (tx - x) * kEff;
+        let ay = (ty - y) * kEff;
 
         if (ptrOn) {
           const dx = x - px;
@@ -246,7 +246,6 @@ export function createJsEngine(): SnapEngine {
           tgtX[i] = x;
           tgtY[i] = y;
           group[i] = 255;
-          delay[i] = 0;
         }
         const dx = x - tgtX[i];
         const dy = y - tgtY[i];

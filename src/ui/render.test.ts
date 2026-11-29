@@ -31,6 +31,14 @@ describe('site content and renderSite', () => {
     expect(html).toContain('SRE · St. Louis');
     expect(html).toContain('class="topbar-menu-btn"');
     expect(html).toContain('id="mobile-nav-sheet"');
+    expect(html).toContain(
+      '<h2 class="sec-headline" data-group="3">Site Reliability Engineer</h2>\n' +
+      '    <p class="sec-context" data-group="4">Equifax Workforce Solutions · Feb 2026–Present</p>'
+    );
+    expect(html).toContain('data-rail-for="equifax-sre" aria-label="Site Reliability Engineer"');
+    expect(html).toContain('<span class="nav-sheet-meta">Equifax Workforce Solutions · Feb 2026–Present</span>');
+    expect(html).toContain('<details class="tile additional-work" data-group="7">\n  <summary>Also</summary>');
+
   });
 
   it('resolves every card illustration and section diagram', () => {

@@ -20,6 +20,16 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
+function renderDetailList(items: string[]): string {
+  return [
+    '  <div class="tile-body">',
+    '    <ul class="tile-details">',
+    ...items.map((item) => `      <li>${escapeHtml(item)}</li>`),
+    '    </ul>',
+    '  </div>',
+  ].join('\n');
+}
+
 function renderCard(
   card: BulletCard,
   illustrations: Record<string, IllustrationFn>
@@ -37,9 +47,6 @@ function renderCard(
     const statLabelHtml = card.statLabel
       ? `<p class="card-stat-label">${escapeHtml(card.statLabel)}</p>`
       : '';
-    const detailItems = card.details
-      .map((item) => `      <li>${escapeHtml(item)}</li>`)
-      .join('\n');
 
     return [
       `<details class="card tile" id="${escapeHtml(card.id)}" data-group="7">`,
@@ -53,11 +60,7 @@ function renderCard(
       statLabelHtml ? `    ${statLabelHtml}` : '',
       `    <p class="card-text">${escapeHtml(card.text)}</p>`,
       '  </summary>',
-      '  <div class="tile-body">',
-      '    <ul class="tile-details">',
-      detailItems,
-      '    </ul>',
-      '  </div>',
+      renderDetailList(card.details),
       '</details>',
     ]
       .filter(Boolean)
@@ -156,6 +159,7 @@ function renderSection(
   if (hasCards) {
     if (hasTiles || section.cards!.length >= 6) {
       cardsClasses.push('cards--tiles');
+      if (section.cards!.length === 4) cardsClasses.push('cards--headliners');
     } else if (section.cards!.length >= 3) {
       cardsClasses.push('cards--grid');
     }
@@ -168,6 +172,15 @@ function renderSection(
     ? `<div class="${cardsClasses.join(' ')}">\n${section.cards!
         .map((card) => renderCard(card, illustrations))
         .join('\n')}\n</div>`
+    : '';
+
+  const additionalWorkHtml = section.additionalWork?.length
+    ? [
+        '<details class="tile additional-work" data-group="7">',
+        '  <summary>Also</summary>',
+        renderDetailList(section.additionalWork),
+        '</details>',
+      ].join('\n')
     : '';
 
   const linksHtml =
@@ -196,8 +209,10 @@ function renderSection(
     `    <${headingTag} class="sec-headline" data-group="3">${escapeHtml(
       section.headline
     )}</${headingTag}>`,
-    `    <p class="sec-subtitle" data-group="4">${escapeHtml(section.subtitle)}</p>`,
+    section.context ? `    <p class="sec-context" data-group="4">${escapeHtml(section.context)}</p>` : '',
+    section.subtitle ? `    <p class="sec-subtitle" data-group="4">${escapeHtml(section.subtitle)}</p>` : '',
     cardsHtml ? `    ${cardsHtml}` : '',
+    additionalWorkHtml ? `    ${additionalWorkHtml}` : '',
     linksHtml ? `    ${linksHtml}` : '',
     buttonHtml ? `    ${buttonHtml}` : '',
     '  </div>',
@@ -262,7 +277,8 @@ export function renderSite(
 
   const sheetSections = sections
     .map((section) => {
-      const meta = section.eyebrow ? `<span class="nav-sheet-meta">${escapeHtml(section.eyebrow)}</span>` : '';
+      const context = section.context ?? section.eyebrow;
+      const meta = context ? `<span class="nav-sheet-meta">${escapeHtml(context)}</span>` : '';
       return [
         '      <li>',
         `        <a class="nav-sheet-item" href="#${escapeHtml(section.id)}" data-sheet-section="${escapeHtml(section.id)}">`,

@@ -33,20 +33,17 @@ describe('restructured 10-section content', () => {
     }
   });
 
-  it('packs equifax-sre into 6 tiles covering all 19 SRE bullets exactly once', () => {
+  it('packs equifax-sre into four ordered headliners and an Also list covering all 19 SRE bullets exactly once', () => {
     const sre = sections.find((s) => s.id === 'equifax-sre');
     expect(sre).toBeDefined();
-    expect(sre!.headline.split(/\s+/).length).toBeLessThanOrEqual(5);
-    expect(sre!.headline).not.toBe('I keep systems up.');
-    expect(sre!.cards?.length).toBe(6);
+    expect(sre!.headline).toBe('Site Reliability Engineer');
+    expect(sre!.context).toBe('Equifax Workforce Solutions · Feb 2026–Present');
 
     const expectedTitles = [
-      'GovCloud from zero',
-      'Upgrades nobody noticed',
       'Barnacle',
-      'Tools for the agents',
-      'Watching and saving',
-      'Paved roads',
+      'ASM upgrade automation',
+      'Agent tools',
+      'Cloud cost savings',
     ];
     expect(sre!.cards!.map((c) => c.title)).toEqual(expectedTitles);
 
@@ -57,7 +54,9 @@ describe('restructured 10-section content', () => {
       expect(card.details?.length).toBeGreaterThan(0);
     }
 
-    const allDetails = sre!.cards!.flatMap((c) => c.details ?? []);
+    const headliners = sre!.cards!.flatMap((c) => c.details ?? []);
+    expect(sre!.additionalWork).toHaveLength(9);
+    const allDetails = [...headliners, ...sre!.additionalWork!];
     expect(allDetails).toHaveLength(19);
 
     // Distinct marker phrases for each of the 19 bullets in docs/resume-source.md
@@ -83,24 +82,31 @@ describe('restructured 10-section content', () => {
       /E2BIG.*jq streaming/i,
     ];
 
+    const headlinerBulletNumbers = [[18, 3, 19], [14, 5], [16, 1, 7, 6], [17]];
+    for (const [index, bulletNumbers] of headlinerBulletNumbers.entries()) {
+      const details = sre!.cards![index].details!;
+      expect(details).toHaveLength(bulletNumbers.length);
+      bulletNumbers.forEach((number, detailIndex) => {
+        expect(details[detailIndex]).toMatch(bulletMarkers[number - 1]);
+      });
+    }
+
     for (const marker of bulletMarkers) {
       const matches = allDetails.filter((d) => marker.test(d));
       expect(matches, `Marker ${marker} should match exactly 1 detail`).toHaveLength(1);
     }
   });
 
-  it('groups Connect, A.R.I.A., Foodsafe, Shadow Scrim, Claritas, and Smaller builds in projects', () => {
+  it('highlights four projects and keeps Claritas and smaller builds in the Also list', () => {
     const projects = sections.find((s) => s.id === 'projects');
     expect(projects).toBeDefined();
-    expect(projects!.cards?.length).toBe(6);
+    expect(projects!.cards?.length).toBe(4);
 
     const expectedTitles = [
       'Connect',
       'A.R.I.A.',
       'Foodsafe',
       'Shadow Scrim',
-      'Claritas Learning',
-      'Smaller builds',
     ];
     expect(projects!.cards!.map((c) => c.title)).toEqual(expectedTitles);
 
@@ -110,8 +116,9 @@ describe('restructured 10-section content', () => {
       expect(card.details?.length).toBeGreaterThan(0);
     }
 
-    const smallerDetails = projects!.cards![5].details!.join('\n');
+    const smallerDetails = projects!.additionalWork!.join('\n');
     for (const name of [
+      'Claritas Learning',
       'Megaminer',
       'EchoPlay',
       'Copyrighting in LLMs',
@@ -150,6 +157,9 @@ describe('restructured 10-section content', () => {
         {
           save: vi.fn(),
           restore: vi.fn(),
+          translate: vi.fn(),
+          scale: vi.fn(),
+          fillText: vi.fn(),
           beginPath: vi.fn(),
           closePath: vi.fn(),
           moveTo: vi.fn(),

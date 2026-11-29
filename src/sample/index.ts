@@ -9,6 +9,7 @@ import {
 } from './allocate';
 import { drawDebugOverlay, isDebugSampleEnabled } from './debug';
 import { drawSectionDom, prepareSvgDraws } from './text';
+import { applyClip, createVisibility, rectIntersectsClip } from './visibility';
 
 export {
   allocateTargets,
@@ -110,8 +111,10 @@ export async function sampleSection(
     const slotEl = sectionEl.querySelector('.diagram-slot');
     if (slotEl) {
       const sr = slotEl.getBoundingClientRect();
-      if (sr.width > 0 && sr.height > 0) {
+      const { visible, clip } = createVisibility(options?.scrollContainer)(slotEl);
+      if (visible && rectIntersectsClip(sr, clip)) {
         ctx.save();
+        applyClip(ctx, clip);
         ctx.fillStyle = 'rgb(140,0,0)';
         ctx.strokeStyle = 'rgb(140,0,0)';
         ctx.lineCap = 'round';

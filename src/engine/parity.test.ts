@@ -298,7 +298,35 @@ describe('particle engine WASM vs JS parity', () => {
     }
   });
 
-  it('produces Gaussian cloud distribution with σx ≈ 105×1.7 and σy ≈ 105×0.85', async () => {
+  it('reforms straight into place without overshoot and rests at the target', async () => {
+    const n = 2001;
+    const targets = makeTargets(n, 1440, 900);
+    const params: EngineParams = { k: 38, damp: 0.9, R: 126, F: 5200, innerR: 18, pull: 0.55, swirl: 0.35, px: 0, py: 0, pointerOn: false };
+    for (const engine of [await createWasmEngine(loadWasmBytes()), createJsEngine()]) {
+      engine.seed(n, 1440, 900);
+      engine.setTargets(targets);
+      engine.beginTransition(720, 450);
+      const dt = 1 / 60;
+      let t = 0;
+      for (; t < 0.4; t += dt) engine.step(dt, params);
+      const pos = engine.pos();
+      const last = new Float32Array(n);
+      for (let i = 0; i < n; i++) last[i] = pos[i * 4 + 3];
+      let maxIncrease = 0;
+      for (let frame = 0; frame < 90; frame++) {
+        engine.step(dt, params);
+        for (let i = 0; i < n; i++) {
+          const d = pos[i * 4 + 3];
+          maxIncrease = Math.max(maxIncrease, d - last[i]);
+          last[i] = d;
+        }
+      }
+      expect(maxIncrease).toBeLessThan(0.01);
+      expect(Math.max(...last)).toBeLessThan(0.01);
+    }
+  });
+
+  it('produces Gaussian cloud distribution with σx ≈ 170×1.7 and σy ≈ 170×0.85', async () => {
     const N = 20_000;
     const cx = 700;
     const cy = 450;
@@ -317,10 +345,10 @@ describe('particle engine WASM vs JS parity', () => {
       eng.setTargets(targets);
       eng.beginTransition(cx, cy);
 
-      // Single step where 0.22 * k * dt^2 == 1 and damp == 1 maps x directly onto cloud_x (+ <=0.35 px kick)
-      const dt = 0.01;
+      const dt = 0.40;
+      const progress = 1 - Math.exp(-4.5 * dt);
       eng.step(dt, {
-        k: 1 / (0.22 * dt * dt),
+        k: 38,
         damp: 1,
         R: 126,
         F: 5200,
@@ -358,10 +386,10 @@ describe('particle engine WASM vs JS parity', () => {
 
       expect(Math.abs(meanX - cx)).toBeLessThan(6);
       expect(Math.abs(meanY - cy)).toBeLessThan(6);
-      expect(stdX).toBeGreaterThan(105 * 1.7 * 0.94);
-      expect(stdX).toBeLessThan(105 * 1.7 * 1.06);
-      expect(stdY).toBeGreaterThan(105 * 0.85 * 0.94);
-      expect(stdY).toBeLessThan(105 * 0.85 * 1.06);
+      expect(stdX).toBeGreaterThan(progress * 170 * 1.7 * 0.94);
+      expect(stdX).toBeLessThan(progress * 170 * 1.7 * 1.06);
+      expect(stdY).toBeGreaterThan(progress * 170 * 0.85 * 0.94);
+      expect(stdY).toBeLessThan(progress * 170 * 0.85 * 1.06);
       expect(stdX / stdY).toBeGreaterThan(1.88);
       expect(stdX / stdY).toBeLessThan(2.12);
     }

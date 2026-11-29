@@ -3,6 +3,7 @@ import { allocateTargets, computeGroupWeights, mergeSampleBoxes } from './alloca
 import { drawDebugOverlay, isDebugSampleEnabled } from './debug';
 import { createSampler, sampleSection } from './index';
 import { drawSectionDom } from './text';
+import { createVisibility } from './visibility';
 
 function makeRgbaBuffer(
   w: number,
@@ -60,7 +61,7 @@ describe('computeGroupWeights', () => {
 });
 
 describe('allocateTargets', () => {
-  it('decodes red-channel groups 3..7, applies min shares, parks leftovers at h+40, and shuffles', () => {
+  it('decodes red-channel groups 3..7, applies min shares, parks leftover spares below the fold, and shuffles', () => {
     const w = 200;
     const h = 150;
     const rgba = makeRgbaBuffer(w, h, [
@@ -195,11 +196,70 @@ describe('sampleSection & createSampler', () => {
   });
 });
 
-describe('drawSectionDom & drawDebugOverlay (mocked DOM)', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
+describe('DOM sampling visibility', () => {
+  it('keeps only the first summary of a closed details and clips nested overflow', () => {
+    interface MockElement {
+      tagName: string;
+      style: Partial<CSSStyleDeclaration>;
+      open: boolean;
+      hidden: boolean;
+      parentElement: MockElement | null;
+      children: MockElement[];
+      clientLeft: number;
+      clientTop: number;
+      clientWidth: number;
+      clientHeight: number;
+      getBoundingClientRect(): { left: number; top: number };
+    }
+
+    function element(tagName: string, style: MockElement['style'] = {}): MockElement {
+      return {
+        tagName,
+        style,
+        open: false,
+        hidden: false,
+        parentElement: null,
+        children: [],
+        clientLeft: 2,
+        clientTop: 3,
+        clientWidth: 40,
+        clientHeight: 20,
+        getBoundingClientRect: () => ({ left: 10, top: 15 }),
+      };
+    }
+
+    const root = element('DIV', { overflowY: 'hidden' });
+    const details = element('DETAILS');
+    const summary = element('SUMMARY');
+    const detailText = element('P');
+    const laterSummary = element('SUMMARY');
+    const hiddenContent = element('DIV', { contentVisibility: 'hidden' });
+    const insideHiddenContent = element('SPAN');
+    details.parentElement = root;
+    details.children = [detailText, summary, laterSummary];
+    for (const child of details.children) child.parentElement = details;
+    hiddenContent.parentElement = summary;
+    insideHiddenContent.parentElement = hiddenContent;
+    vi.stubGlobal('getComputedStyle', (el: MockElement) => el.style);
+
+    const measure = createVisibility();
+    const read = (el: MockElement) => measure(el as unknown as Element);
+    expect(read(detailText).visible).toBe(false);
+    expect(read(summary).visible).toBe(true);
+    expect(read(laterSummary).visible).toBe(false);
+    expect(read(insideHiddenContent).visible).toBe(false);
+    expect(read(summary).clip).toEqual({ left: -Infinity, top: 18, right: Infinity, bottom: 38 });
+
+    details.open = true;
+    expect(createVisibility()(detailText as unknown as Element).visible).toBe(true);
+  });
+});
+
+describe('drawSectionDom & drawDebugOverlay (mocked DOM)', () => {
   it('draws words via Range.getClientRects() with computed font, baseline, and pill stroke', () => {
     const fillTextCalls: Array<{ text: string; x: number; y: number; font: string; fillStyle: string }> = [];
     const roundRectCalls: Array<{ x: number; y: number; w: number; h: number; r: number; lw: number; strokeStyle: string }> = [];
@@ -463,6 +523,8 @@ describe('drawSectionDom & drawDebugOverlay (mocked DOM)', () => {
     };
 
     const offCtx = {
+      canvas: { width: W, height: H },
+      getTransform: () => ({ e: 0, f: 0 }),
       font: '',
       fillStyle: '',
       strokeStyle: '',
@@ -573,7 +635,10 @@ describe('drawSectionDom & drawDebugOverlay (mocked DOM)', () => {
       },
     });
 
+    vi.stubGlobal('window', { scrollY: 0 });
     const sectionEl = {
+      id: 'offscreen-sample',
+      getBoundingClientRect: () => ({ top: 0, bottom: H }),
       parentElement: null,
       querySelectorAll: () => [visibleEl, scrolledOutEl],
       querySelector: (sel: string) => (sel === '.diagram-slot' ? diagramSlot : null),

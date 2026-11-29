@@ -7,7 +7,6 @@ Phone number intentionally omitted — never publish it.
 - Email: maanavdamaraju@gmail.com
 - LinkedIn: linkedin.com/in/maanavdamaraju
 - GitHub / Devpost / project URLs: TODO (owner will supply) — render as disabled/placeholder links, clearly marked in code with `TODO(owner)`.
-- Status: SRE today. Software engineer at Capital One from 2027 (from DESIGN.md).
 
 ## Education
 - Georgia Institute of Technology — Online M.S. Computer Science (OMSCS), expected May 2029. Course: Machine Learning for Trading.

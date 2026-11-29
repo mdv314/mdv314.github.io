@@ -124,7 +124,7 @@ export function initMobileMenu(): void {
       const targetId = anchor.getAttribute('href')?.slice(1) ?? '';
       const activeId = getActiveSection()?.id ?? '';
       // If staying on the current section, restore focus to menuBtn; otherwise
-      // let navigation move focus to the destination section.
+      // allow native fragment navigation to move focus to the destination.
       closeSheet(targetId === activeId);
       return;
     }

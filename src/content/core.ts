@@ -5,10 +5,10 @@ export const sections: Section[] = [
     id: 'home',
     navGroup: 'home',
     headline: 'I keep systems up.',
-    subtitle: 'SRE today. Software engineer at Capital One from 2027.',
+    subtitle: 'Site reliability engineer at Equifax Workforce Solutions.',
     button: { label: 'See the work', href: '#equifax-sre' },
     diagram: 'home',
-    diagramAlt: 'Service cluster diagram showing a central hub and interconnected service nodes.',
+    diagramAlt: 'Three connected service nodes, each displaying a health pulse.',
   },
   {
     id: 'contact',

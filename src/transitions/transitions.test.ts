@@ -77,7 +77,7 @@ describe('createTransitionController', () => {
     vi.restoreAllMocks();
   });
 
-  it('dissolves at t=0, swaps DOM immediately, and solidifies from 0.9s to 1.2s when settled', async () => {
+  it('dissolves at t=0, swaps DOM immediately, and solidifies from 1.35s to 1.55s', async () => {
     const h = makeHarness();
     const swap = vi.fn();
     const complete = vi.fn();
@@ -102,63 +102,19 @@ describe('createTransitionController', () => {
     expect(h.textLayer.style.opacity).toBe('0');
     expect(complete).not.toHaveBeenCalled();
 
-    // Mid-solidify at 1.05s (halfway between 0.9s and 1.2s)
-    h.controller.update(2050);
+    // Mid-solidify at 1.45s
+    h.controller.update(2450);
     expect(h.controller.groupSolid[3]).toBeCloseTo(0.5, 4);
     expect(Number(h.textLayer.style.opacity)).toBeCloseTo(0.5, 4);
     expect(complete).not.toHaveBeenCalled();
 
-    // Settled at 1.2s
-    h.controller.update(2200);
+    // Solid at 1.55s
+    h.controller.update(2550);
     expect(h.controller.groupSolid[3]).toBe(1);
     expect(h.controller.groupSolid[6]).toBe(0);
     expect(h.textLayer.style.opacity).toBe('1');
     expect(h.controller.isActive()).toBe(false);
     expect(complete).toHaveBeenCalledTimes(1);
-
-    vi.restoreAllMocks();
-  });
-
-  it('waits until mean dist < 1 px before solidifying, capped at 1.4s max', async () => {
-    const h = makeHarness();
-    // 4 particles in group 3 with dist = 5.0 px (not settled)
-    const targets = makeTargets(4, 3);
-    vi.mocked(h.sampler.get).mockResolvedValueOnce(targets);
-    const pos = new Float32Array(4 * 4);
-    for (let i = 0; i < 4; i++) pos[i * 4 + 3] = 5.0;
-    h.setPos(pos);
-
-    await h.controller.begin(h.sectionEl, vi.fn());
-
-    // Past 0.9s (at 1.0s), meanDist = 5.0 >= 1.0 so group 3 remains dissolved.
-    h.controller.update(2000);
-    expect(h.controller.groupSolid[3]).toBe(0);
-    expect(h.textLayer.style.opacity).toBe('0');
-
-    // Particles settle below 1 px at t = 1.05s, so solidification finishes by 1.35s.
-    for (let i = 0; i < 4; i++) pos[i * 4 + 3] = 0.4;
-    h.controller.update(2050);
-    expect(h.controller.groupSolid[3]).toBe(0);
-
-    // Mid-solidify at 1.2s (0.15s into the 0.3s fade)
-    h.controller.update(2200);
-    expect(h.controller.groupSolid[3]).toBeCloseTo(0.5, 4);
-
-    // Complete by 1.35s
-    h.controller.update(2360);
-    expect(h.controller.groupSolid[3]).toBe(1);
-    expect(h.controller.isActive()).toBe(false);
-
-    // Also test hard 1.4s cap when particles never reach < 1 px
-    for (let i = 0; i < 4; i++) pos[i * 4 + 3] = 20.0;
-    vi.mocked(h.sampler.get).mockResolvedValueOnce(targets);
-    h.setNow(5000);
-    await h.controller.begin(h.sectionEl, vi.fn());
-    h.controller.update(6100); // 1.1s: forced start
-    expect(h.controller.groupSolid[3]).toBeCloseTo(0);
-    h.controller.update(6400); // 1.4s: hard deadline
-    expect(h.controller.groupSolid[3]).toBe(1);
-    expect(h.controller.isActive()).toBe(false);
 
     vi.restoreAllMocks();
   });

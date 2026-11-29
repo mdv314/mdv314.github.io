@@ -61,3 +61,10 @@ button {
   white-space: nowrap;
   border: 0;
 }
+
+/* Section headings receive programmatic focus on navigation for screen readers;
+   they are not interactive, so no visible focus ring. */
+.sec-headline[tabindex="-1"]:focus,
+.sec-headline[tabindex="-1"]:focus-visible {
+  outline: none;
+}

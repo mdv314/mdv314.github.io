@@ -1,7 +1,7 @@
 let initialized = false;
 
 /**
- * Ensures only one `<details class="tile">` inside a `.cards` container
+ * Ensures only one `<details class="tile">` inside a section
  * remains open at a time by closing sibling open tiles on toggle.
  */
 export function initTiles(): void {
@@ -15,7 +15,7 @@ export function initTiles(): void {
       if (!(target instanceof HTMLDetailsElement)) return;
       if (!target.classList.contains('tile') || !target.open) return;
 
-      const container = target.closest('.cards');
+      const container = target.closest('.sec');
       if (!container) return;
 
       for (const sibling of container.querySelectorAll<HTMLDetailsElement>('details.tile[open]')) {

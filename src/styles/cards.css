@@ -239,11 +239,7 @@
 .tile-body {
   padding: 8px 12px 11px;
   border-top: 1px solid var(--rule);
-  max-height: min(220px, 30svh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--rule) transparent;
+
 }
 
 .tile-details {
@@ -320,9 +316,6 @@
     line-height: 1.35;
   }
 
-  html.js .tile-body {
-    max-height: 24svh;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -331,5 +324,60 @@
   .tile-toggle::before,
   .tile-toggle::after {
     transition: none;
+  }
+}
+
+.cards--headliners {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+}
+
+.cards--headliners .tile[open] {
+  grid-column: 1 / -1;
+}
+
+.additional-work {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.additional-work > summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 12px 8px;
+  cursor: pointer;
+}
+
+.additional-work > summary:hover {
+  color: var(--flare);
+}
+
+@media (max-width: 699px) {
+  html.js .cards--headliners {
+    display: grid;
+    align-items: stretch;
+    gap: 8px;
+    overflow: visible;
+  }
+
+  html.js .cards--headliners .card {
+    max-width: none;
+  }
+
+  .cards--headliners .tile-summary {
+    padding-inline: 8px;
+  }
+
+  .cards--headliners .tile .card-illus {
+    width: 30px;
+  }
+
+  .cards--headliners .tile .card-stat-value {
+    font-size: 19px;
+  }
+
+  .cards--headliners .tile-top {
+    gap: 4px;
   }
 }

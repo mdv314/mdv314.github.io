@@ -5,9 +5,11 @@ export interface Section {
   navGroup: 'home'|'work'|'contact'|'about';
   eyebrow?: string;      // e.g. "Equifax · SRE · 2026–now" (IBM Plex Mono)
   headline: string;
+  context?: string;      // employer and dates, or project award and stack
   subtitle: string;
   button?: { label: string; href: string };
   cards?: BulletCard[];
+  additionalWork?: string[]; // items in the collapsed “Also” list
   links?: { label: string; href: string | null /* null = TODO(owner) */ }[];
   diagram: string;       // key into diagrams registry
   diagramAlt: string;    // screen-reader description
@@ -16,6 +18,7 @@ export interface Section {
 export type DiagramFn = (ctx: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }) => void;
 // Illustration: returns an SVG string, viewBox "0 0 120 80", stroke="currentColor", fill="none", stroke-width 1.5–2.5. Use class="flare" on ≤1 accent element.
 export type IllustrationFn = () => string;
+
 export interface Targets { n: number; x: Float32Array; y: Float32Array; group: Uint8Array; }
 export interface EngineParams { k: number; damp: number; R: number; F: number; innerR: number; pull: number; swirl: number; px: number; py: number; pointerOn: boolean; }
 export interface Engine {
@@ -23,7 +26,7 @@ export interface Engine {
   readonly max: number;
   pos(): Float32Array;       // render buffer view: [x, y, speed, distToTarget] * n, live view into memory
   setTargets(t: Targets): void;   // copies into engine target buffers; group to group buffer
-  beginTransition(cloudCx: number, cloudCy: number): void; // release kick ±35px/s, cloud targets, random 0–0.4s delays
+  beginTransition(cloudCx: number, cloudCy: number): void; // start cloud phase
   step(dt: number, p: EngineParams): void;   // includes dissolve phase logic using internal clock since beginTransition
   seed(n: number, w: number, h: number): void;
 }
