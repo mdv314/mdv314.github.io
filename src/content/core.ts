@@ -5,10 +5,10 @@ export const sections: Section[] = [
     id: 'home',
     navGroup: 'home',
     headline: 'I keep systems up.',
-    subtitle: 'SRE today. Software engineer at Capital One from 2027.',
+    subtitle: 'Site reliability engineer at Equifax Workforce Solutions.',
     button: { label: 'See the work', href: '#equifax-sre' },
     diagram: 'home',
-    diagramAlt: 'Service cluster diagram showing a central hub and interconnected service nodes.',
+    diagramAlt: 'A small four-star constellation that drifts gently while a shooting star crosses it.',
   },
   {
     id: 'contact',
@@ -25,6 +25,6 @@ export const sections: Section[] = [
       { label: 'Resume PDF', href: null },
     ],
     diagram: 'contact',
-    diagramAlt: 'An @ symbol centered inside two concentric rings.',
+    diagramAlt: 'A five-star constellation sending rings outward from its brightest star.',
   },
 ];

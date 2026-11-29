@@ -10,5 +10,5 @@ fi
 cd "$ROOT_DIR/engine"
 RUSTFLAGS="-C target-feature=+simd128" cargo build --release --target wasm32-unknown-unknown
 
-mkdir -p "$ROOT_DIR/src/engine"
-cp "$ROOT_DIR/engine/target/wasm32-unknown-unknown/release/engine.wasm" "$ROOT_DIR/src/engine/engine.wasm"
+mkdir -p "$ROOT_DIR/src/sky"
+cp "$ROOT_DIR/engine/target/wasm32-unknown-unknown/release/engine.wasm" "$ROOT_DIR/src/sky/engine.wasm"

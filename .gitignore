@@ -1,6 +1,6 @@
 node_modules/
 dist/
 engine/target/
-src/engine/engine.wasm
+src/sky/engine.wasm
 .DS_Store
 *.log

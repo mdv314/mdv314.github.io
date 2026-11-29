@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starry night reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#080A16;display:grid;place-items:center;min-height:100vh}
+canvas{width:1280px;height:800px;max-width:100vw;display:block;touch-action:none}
+</style>
+</head>
+<body>
+<!--
+  Motion reference for DESIGN.md ("Starry night").
+  This is a 2D-canvas prototype: it paints the text on the canvas and fakes scrolling inside a fixed 1280x800 frame.
+  Copy the MOTION and NUMBERS from here. Do NOT copy the architecture: the real site uses real DOM text,
+  native page scroll, WebGL points and the WASM engine (see DESIGN.md sections 6 and 11).
+  The slow auto-scroll after 7 s of no input is preview-only: do not ship it.
+-->
+<canvas id="c" aria-label="Starry night prototype"></canvas>
+<script>
+class DCLogic { constructor(p) { this.props = p || {}; this.state = {}; } setState(o, cb) { Object.assign(this.state, o); if (this.onState) this.onState(); if (cb) cb(); } forceUpdate() {} }
+</script>
+<script>
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { hover: '' };
+    this.setCv = (el) => { this.cv = el; };
+    this.ptr = { x: -999, y: -999, on: false, t: 0, down: false, sy: 0, ss: 0, moved: false };
+    this.scroll = 0; this.target = 0; this.lastInput = -1e9;
+    this.W = 1280; this.H = 800;
+  }
+  componentDidMount() { this.boot(); }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.raf); }
+
+  wrap(c, text, x, y, maxW, lh) { let line = '', yy = y; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW) { c.fillText(line, x, yy); line = w; yy += lh; } else line = t; } c.fillText(line, x, yy); }
+  pill(c, label, x, y) { c.font = '500 19px Inter, sans-serif'; const w = c.measureText(label).width + 52; c.lineWidth = 2; c.beginPath(); c.roundRect(x, y, w, 52, 26); c.stroke(); c.fillText(label, x + 26, y + 33); return [x - 8, y - 8, x + w + 8, y + 60]; }
+  constellation(c, g, N, E) {
+    if (g === 6) { c.lineWidth = 1.6; for (const [a, b] of E) { c.beginPath(); c.moveTo(N[a][0], N[a][1]); c.lineTo(N[b][0], N[b][1]); c.stroke(); } }
+    if (g === 7) N.forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r || 5, 0, 7); c.fill(); });
+  }
+  blocks() {
+    const self = this;
+    return [
+      { h: 800, nav: 'home', draw(c, g) {
+        if (g === 3) { c.font = 'italic 400 88px "Instrument Serif", serif'; c.fillText('I keep systems up.', 96, 390); }
+        if (g === 4) { c.font = '400 20px Inter, sans-serif'; self.wrap(c, 'Site reliability engineer. I build small, careful tools, and when I’m not at a keyboard I’m usually on a court.', 98, 450, 620, 34); }
+        if (g === 5) return self.pill(c, 'See the work', 98, 540);
+        if (g === 7) { const N = [[1010, 190, 6], [1090, 250, 4], [1150, 205, 5], [1060, 330, 4]]; self.constellation(c, g, N, []); }
+        if (g === 6) self.constellation(c, g, [[1010, 190], [1090, 250], [1150, 205], [1060, 330]], [[0, 1], [1, 2], [1, 3]]);
+      } },
+      { h: 700, nav: 'about', draw(c, g) {
+        const N = [[820, 190, 5], [960, 140, 6], [1090, 220, 5], [950, 300, 8], [820, 430, 5], [1090, 430, 5], [960, 520, 6]], E = [[0, 1], [1, 2], [0, 3], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]];
+        if (g === 3) { c.font = 'italic 400 60px "Instrument Serif", serif'; c.fillText('Reliability, mostly.', 96, 270); }
+        if (g === 4) { c.font = '400 21px Inter, sans-serif'; self.wrap(c, 'Site reliability engineer on the platform services team at Equifax Workforce Solutions. Studying computer science at Georgia Tech, currently Machine Learning for Trading.', 98, 330, 560, 34); }
+        if (g === 6 || g === 7) self.constellation(c, g, N, E);
+      } },
+      { h: 700, nav: 'work', draw(c, g) {
+        const N = [[780, 220, 4], [880, 220, 4], [880, 150, 4], [1040, 150, 4], [1040, 220, 4], [1150, 220, 4], [1150, 470, 4], [1040, 470, 4], [1040, 540, 4], [880, 540, 4], [880, 470, 4], [780, 470, 4], [830, 345, 9], [1100, 345, 9]];
+        const E = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 0]];
+        if (g === 3) { c.font = 'italic 400 64px "Instrument Serif", serif'; c.fillText('Shadow Scrim', 96, 280); }
+        if (g === 4) { c.font = '400 21px Inter, sans-serif'; self.wrap(c, 'A counter-strat sandbox for Valorant, built with a friend for the Cloud9 × JetBrains hackathon.', 98, 335, 520, 34); }
+        if (g === 5) return self.pill(c, 'Live demo', 98, 420);
+        if (g === 6 || g === 7) self.constellation(c, g, N, E);
+      } },
+      { h: 700, nav: 'work', draw(c, g) {
+        const N = [[860, 130, 4], [1100, 130, 4], [1100, 560, 4], [860, 560, 4], [900, 190, 6], [1000, 190, 4], [900, 260, 3], [1060, 260, 3], [900, 310, 3], [1030, 310, 3], [900, 380, 3], [1070, 380, 3], [900, 450, 3], [1000, 450, 3]];
+        const E = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [6, 7], [8, 9], [10, 11], [12, 13]];
+        if (g === 3) { c.font = 'italic 400 64px "Instrument Serif", serif'; c.fillText('Resume Studio', 96, 280); }
+        if (g === 4) { c.font = '400 21px Inter, sans-serif'; self.wrap(c, 'An open-source resume builder: keep every bullet you have written, let a model pick the right ones, watch the page update live.', 98, 335, 520, 34); }
+        if (g === 5) return self.pill(c, 'Live demo', 98, 455);
+        if (g === 6 || g === 7) self.constellation(c, g, N, E);
+      } },
+      { h: 700, nav: 'work', draw(c, g) {
+        const N = [], E = [];
+        for (let w = 0; w < 3; w++) for (let k = 0; k <= 8; k++) { N.push([800 + k * 45, 220 + w * 120 + Math.sin(k * 0.8 + w) * 34, k % 4 === 0 ? 6 : 3]); if (k) E.push([N.length - 2, N.length - 1]); }
+        if (g === 3) { c.font = 'italic 400 64px "Instrument Serif", serif'; c.fillText('Particle engine', 96, 280); }
+        if (g === 4) { c.font = '400 21px Inter, sans-serif'; self.wrap(c, 'The WebAssembly simulation drawing every star on this page. Push them around; they always find their way home.', 98, 335, 520, 34); }
+        if (g === 5) return self.pill(c, 'Poke it', 98, 455);
+        if (g === 6 || g === 7) self.constellation(c, g, N, E);
+      } },
+      { h: 700, nav: 'contact', draw(c, g) {
+        if (g === 3) { c.font = 'italic 400 104px "Instrument Serif", serif'; c.fillText('Say hi.', 96, 330); }
+        if (g === 4) { c.font = '400 26px Inter, sans-serif'; c.fillText('you@example.com', 100, 400); c.font = '400 19px Inter, sans-serif'; c.fillText('GitHub      LinkedIn      Resume', 100, 470); }
+        if (g === 5) return self.pill(c, 'Copy email', 98, 520);
+        if (g === 7) self.constellation(c, g, [[980, 180, 6], [1060, 240, 4], [1140, 200, 5], [1110, 320, 4], [1010, 360, 7]], []);
+        if (g === 6) self.constellation(c, g, [[980, 180], [1060, 240], [1140, 200], [1110, 320], [1010, 360]], [[0, 1], [1, 2], [1, 3], [3, 4]]);
+      } },
+    ];
+  }
+  sample(b, y0) {
+    const W = this.W, h = b.h, off = document.createElement('canvas'); off.width = W; off.height = h;
+    const c = off.getContext('2d', { willReadFrequently: true }); c.lineCap = 'round'; c.lineJoin = 'round';
+    let btn = null;
+    for (let g = 3; g < 8; g++) { c.fillStyle = c.strokeStyle = `rgb(${(g + 1) * 20},0,0)`; const r = b.draw(c, g); if (g === 5 && r) btn = r; }
+    const d = c.getImageData(0, 0, W, h).data, by = {};
+    for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) { const q = (y * W + x) * 4; if (d[q + 3] > 140) { const g = Math.round(d[q] / 20) - 1; if (g >= 3 && g < 8) (by[g] = by[g] || []).push(x, y); } }
+    return { by, btn, y0, h, nav: b.nav, draw: b.draw };
+  }
+  async boot() {
+    const cv = this.cv; if (!cv) return;
+    const W = this.W, H = this.H, dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.lastInput = performance.now();
+    cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d');
+    const mk = () => { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; };
+    const [pc, pg] = mk(), [lc, lg] = mk();
+    try { await document.fonts.load('400 22px Inter'); await document.fonts.load('500 19px Inter'); await document.fonts.load('italic 400 60px "Instrument Serif"'); } catch (e) {}
+    if (this.dead) return;
+    let y0 = 0; const B = this.blocks().map(b => { const s = this.sample(b, y0); y0 += b.h; return s; });
+    this.B = B; this.total = y0; this.maxScroll = y0 - H;
+    // allocate stars
+    const PER = { 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 }, share = { 4: 0.14, 5: 0.08, 6: 0.1, 7: 0.06 };
+    const NB = 2600, SKY = 900, N = NB * B.length + SKY; this.N = N;
+    const tx = new Float32Array(N), ty = new Float32Array(N), tb = new Int8Array(N).fill(-1), tg = new Int8Array(N);
+    let i = 0;
+    B.forEach((b, bi) => {
+      const gs = Object.keys(b.by).map(Number); let tot = 0; for (const gg of gs) tot += b.by[gg].length / 2;
+      let w = gs.map(gg => Math.max(b.by[gg].length / 2 / tot, share[gg] || 0)); const ws = w.reduce((a, c) => a + c, 0); w = w.map(v => v / ws);
+      const start = i;
+      gs.forEach((gg, k) => { const a = b.by[gg], m = a.length / 2, cnt = k === gs.length - 1 ? NB - (i - start) : Math.round(w[k] * NB); for (let q = 0; q < cnt; q++, i++) { const j = (Math.random() * m | 0) * 2; tx[i] = a[j] + Math.random(); ty[i] = a[j + 1] + Math.random(); tb[i] = bi; tg[i] = gg; } });
+    });
+    const skyX = new Float32Array(N), skyY = new Float32Array(N), s = new Float32Array(N), tw = new Float32Array(N), ph = new Float32Array(N), sz = new Float32Array(N), hue = new Uint8Array(N);
+    for (let q = 0; q < N; q++) { skyX[q] = Math.random() * W; skyY[q] = Math.random() * H; s[q] = Math.random(); tw[q] = 0.6 + Math.random() * 2.2; ph[q] = Math.random() * 6.283; const r = Math.random(); sz[q] = r < 0.9 ? 1.1 : 1.6; hue[q] = Math.random() < 0.2 ? 1 : 0; }
+    const x = new Float32Array(N), y = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+    for (let q = 0; q < N; q++) { x[q] = skyX[q]; y[q] = skyY[q]; }
+    const clamp = (v) => v < 0 ? 0 : v > 1 ? 1 : v, ease = (t) => t * t * (3 - 2 * t);
+    const K = 34, F = 4200, R = 130, HOLE = 90;
+    const vis = new Float32Array(B.length), solid = new Float32Array(B.length);
+    this.lastInput = performance.now();
+    let last = performance.now();
+    const step = (t) => {
+      if (this.dead) return;
+      this.raf = requestAnimationFrame(step);
+      const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
+      const idle = t - this.lastInput;
+      if (idle > 7000) { this.target += 70 * dt; if (this.target > this.maxScroll + 200) { this.target = 0; this.lastInput = t - 4000; } }
+      this.target = Math.max(0, Math.min(this.maxScroll, this.target));
+      this.scroll += (this.target - this.scroll) * Math.min(1, dt * 7);
+      const sc = this.scroll;
+      B.forEach((b, bi) => { const cy = b.y0 + b.h / 2 - sc, d = Math.abs(cy - H / 2); const v = clamp(1 - (d - 200) / 300); vis[bi] = v; solid[bi] = v > 0.97 ? Math.min(1, solid[bi] + dt * 2.5) : 0; });
+      const px = this.ptr.x, py = this.ptr.y, mag = this.ptr.on && !this.ptr.down, damp = Math.pow(0.88, dt * 60), hv = this.state.hover;
+      // sky
+      const grd = pg.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#0C1024'); grd.addColorStop(1, '#080A16');
+      pg.fillStyle = grd; pg.fillRect(0, 0, W, H);
+            const buckets = [[], [], [], [], [], [], []];
+      const par = sc * 0.04;
+      for (let q = 0; q < N; q++) {
+        const bi = tb[q];
+        let hx = skyX[q], hy = ((skyY[q] - par) % H + H) % H, k = K * 0.5, e = 0;
+        if (bi >= 0) {
+          const v = vis[bi]; e = ease(clamp((v - s[q] * 0.85) / 0.15));
+          if (e > 0) { const gx = tx[q], gy = ty[q] + B[bi].y0 - sc; hx = hx + (gx - hx) * e; hy = hy + (gy - hy) * e; k = K; }
+        }
+        let ax = (hx - x[q]) * k, ay = (hy - y[q]) * k;
+        if (mag) {
+          const dx = x[q] - px, dy = y[q] - py, d2 = dx * dx + dy * dy;
+          if (d2 < R * R && d2 > 0.01) { const d = Math.sqrt(d2), kk = 1 - d / R; if (d < 16) { ax += dx / d * F * 0.6; ay += dy / d * F * 0.6; } else { ax -= dx / d * F * 0.5 * kk; ay -= dy / d * F * 0.5 * kk; } ax += -dy / d * F * 0.34 * kk; ay += dx / d * F * 0.34 * kk; }
+        }
+        vx[q] = (vx[q] + ax * dt) * damp; vy[q] = (vy[q] + ay * dt) * damp; x[q] += vx[q] * dt; y[q] += vy[q] * dt;
+        const gg = tg[q];
+        if (bi >= 0 && gg >= 3 && gg <= 5 && solid[bi] > 0.97) {
+          const ox = x[q] - tx[q], oy = y[q] - (ty[q] + B[bi].y0 - sc), hx2 = tx[q] - px, hy2 = ty[q] + B[bi].y0 - sc - py;
+          if (ox * ox + oy * oy < 9 && (!mag || hx2 * hx2 + hy2 * hy2 > HOLE * HOLE * 0.8)) continue;
+        }
+        const sp = vx[q] * vx[q] + vy[q] * vy[q];
+        if (bi >= 0 && e < 0.02 && s[q] > 0.12 && sp < 400) continue;
+        if (sp > 30000 || (e > 0.98 && gg === 7)) { buckets[5].push(x[q], y[q], e > 0.98 && gg === 7 ? 2.4 : sz[q]); continue; }
+        if (e > 0.98) { buckets[gg === 4 ? 3 : 4].push(x[q], y[q], sz[q]); continue; }
+        if (e > 0.02) { buckets[6].push(x[q], y[q], sz[q]); continue; }
+        const tl = 0.5 + 0.5 * Math.sin(t * 0.001 * tw[q] + ph[q]); buckets[hue[q] ? 1 : tl > 0.75 ? 2 : 0].push(x[q], y[q], sz[q]);
+      }
+      const COL = ['rgba(232,230,223,0.16)', 'rgba(170,186,240,0.14)', 'rgba(232,230,223,0.34)', 'rgba(158,163,181,0.9)', 'rgba(232,230,223,0.95)', '#E9C46A', 'rgba(232,230,223,0.55)'];
+      buckets.forEach((bk, bi) => { pg.fillStyle = COL[bi]; for (let j = 0; j < bk.length; j += 3) { const z = bk[j + 2]; pg.fillRect(bk[j] - z / 2, bk[j + 1] - z / 2, z, z); } });
+      // crisp layer
+      lg.clearRect(0, 0, W, H);
+      this.hits = [];
+      B.forEach((b, bi) => {
+        const v = vis[bi]; if (v <= 0.02) return;
+        lg.save(); lg.translate(0, b.y0 - sc);
+        lg.globalAlpha = v * 0.16; lg.strokeStyle = '#C9CEE0'; lg.lineCap = 'round'; b.draw(lg, 6);
+        const a = solid[bi];
+        if (a > 0) {
+          lg.globalAlpha = a;
+          lg.fillStyle = '#E8E6DF'; b.draw(lg, 3);
+          lg.fillStyle = '#9EA3B5'; b.draw(lg, 4);
+          const on = hv === 'btn' + bi; lg.fillStyle = lg.strokeStyle = on ? '#E9C46A' : '#E8E6DF'; b.draw(lg, 5);
+        }
+        lg.restore(); lg.globalAlpha = 1;
+        if (b.btn && v > 0.9) this.hits.push({ id: 'btn' + bi, r: [b.btn[0], b.btn[1] + b.y0 - sc, b.btn[2], b.btn[3] + b.y0 - sc], bi });
+      });
+      if (mag) { lg.globalCompositeOperation = 'destination-out'; const gr = lg.createRadialGradient(px, py, HOLE * 0.55, px, py, HOLE); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.fillRect(px - HOLE, py - HOLE, HOLE * 2, HOLE * 2); lg.globalCompositeOperation = 'source-over'; }
+      // top bar
+      lg.fillStyle = 'rgba(7,10,24,0.0)';
+      lg.font = 'italic 400 26px "Instrument Serif", serif'; lg.fillStyle = hv === 'home' ? '#E9C46A' : '#E8E6DF'; lg.fillText('Your Name', 48, 58);
+      const cur = B.reduce((best, b, bi) => vis[bi] > vis[best] ? bi : best, 0), curNav = B[cur].nav;
+      const NAV = [['about', 1040], ['work', 1118], ['contact', 1188]];
+      lg.font = '400 15px Inter, sans-serif';
+      NAV.forEach(([n, nx]) => { lg.fillStyle = hv === n ? '#E9C46A' : curNav === n ? '#E8E6DF' : '#7D8296'; lg.fillText(n, nx, 56); if (curNav === n) { lg.fillStyle = '#E9C46A'; lg.fillRect(nx, 64, lg.measureText(n).width, 1.5); } this.hits.push({ id: n, r: [nx - 10, 30, nx + lg.measureText(n).width + 10, 72] }); });
+      this.hits.push({ id: 'home', r: [38, 28, 200, 70] });
+      const pr = this.maxScroll ? sc / this.maxScroll : 0; lg.fillStyle = 'rgba(158,163,181,0.14)'; lg.fillRect(W - 14, 120, 1, H - 240); lg.fillStyle = 'rgba(232,230,223,0.6)'; lg.fillRect(W - 14, 120 + (H - 270) * pr, 1, 30);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(pc, 0, 0); g.drawImage(lc, 0, 0);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  goTo(id) {
+    if (!this.B) return; this.lastInput = performance.now();
+    const idx = { home: 0, about: 1, work: 2, contact: 5 }[id]; if (idx === undefined) return;
+    const b = this.B[idx]; this.target = Math.max(0, Math.min(this.maxScroll, b.y0 + b.h / 2 - this.H / 2));
+  }
+  renderVals() {
+    const pos = (e) => { const r = e.currentTarget.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1280, (e.clientY - r.top) / r.height * 800]; };
+    return {
+      setCv: this.setCv,
+      cursor: this.state.hover ? 'pointer' : 'default',
+      onMove: (e) => {
+        const [nx, ny] = pos(e); this.ptr.x = nx; this.ptr.y = ny; this.ptr.on = true; this.ptr.t = performance.now();
+        if (this.ptr.down) { const dy = e.clientY - this.ptr.sy; if (Math.abs(dy) > 4) this.ptr.moved = true; if (this.ptr.moved) { this.target = this.ptr.ss - dy * 1.4; this.lastInput = performance.now(); } return; }
+        let h = ''; for (const z of (this.hits || [])) if (nx > z.r[0] && nx < z.r[2] && ny > z.r[1] && ny < z.r[3]) h = z.id;
+        if (h !== this.state.hover) this.setState({ hover: h });
+      },
+      onDown: (e) => { if (e.pointerType === 'mouse') return; this.ptr.down = true; this.ptr.moved = false; this.ptr.sy = e.clientY; this.ptr.ss = this.target; },
+      onUp: () => { this.ptr.down = false; },
+      onLeave: () => { this.ptr.on = false; this.ptr.down = false; this.ptr.x = this.ptr.y = -999; if (this.state.hover) this.setState({ hover: '' }); },
+      onWheel: (e) => { this.lastInput = performance.now(); this.target += e.deltaY; },
+      onClick: () => {
+        if (this.ptr.moved) return; const h = this.state.hover;
+        if (h === 'btn0') this.goTo('work'); else if (h === 'home' || h === 'about' || h === 'work' || h === 'contact') this.goTo(h);
+        else if (h === 'btn5') { try { navigator.clipboard.writeText('you@example.com'); } catch (err) {} }
+      }
+    };
+  }
+}
+
+{
+  const cv = document.getElementById('c');
+  const comp = new Component({});
+  comp.cv = cv;
+  comp.onState = () => { cv.style.cursor = comp.state.hover ? 'pointer' : 'default'; };
+  const v = comp.renderVals();
+  const wrap = (fn) => (e) => { const ev = { clientX: e.clientX, clientY: e.clientY, deltaY: e.deltaY, pointerType: e.pointerType, pointerId: e.pointerId, currentTarget: cv, target: cv }; fn(ev); };
+  cv.addEventListener('pointermove', wrap(v.onMove));
+  cv.addEventListener('pointerdown', wrap(v.onDown));
+  cv.addEventListener('pointerup', wrap(v.onUp));
+  cv.addEventListener('pointerleave', wrap(v.onLeave));
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); wrap(v.onWheel)(e); }, { passive: false });
+  cv.addEventListener('click', wrap(v.onClick));
+  comp.componentDidMount();
+}
+</script>
+</body>
+</html>

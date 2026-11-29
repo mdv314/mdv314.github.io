@@ -12,7 +12,6 @@ export const sections: Section[] = [
     cards: [
       {
         id: 'sre-a/govcloud-137',
-        illustration: 'sre-a/govcloud-137',
         title: 'GovCloud from zero',
         stat: '137',
         statLabel: 'Terraform resources',
@@ -26,7 +25,6 @@ export const sections: Section[] = [
       },
       {
         id: 'sre-a/mesh-automation',
-        illustration: 'sre-a/mesh-automation',
         title: 'Upgrades nobody noticed',
         stat: '3h → 15m',
         statLabel: 'hands-on upgrade time',
@@ -39,7 +37,6 @@ export const sections: Section[] = [
       },
       {
         id: 'sre-a/barnacle-suite',
-        illustration: 'sre-a/barnacle-suite',
         title: 'Barnacle',
         stat: '9 repos',
         statLabel: '~40 h/quarter saved',
@@ -52,7 +49,6 @@ export const sections: Section[] = [
       },
       {
         id: 'sre-b/pr-review',
-        illustration: 'sre-b/pr-review',
         title: 'Tools for the agents',
         stat: '< 3 s',
         statLabel: 'PR review latency',
@@ -66,7 +62,6 @@ export const sections: Section[] = [
       },
       {
         id: 'sre-b/gcp-firewall',
-        illustration: 'sre-b/gcp-firewall',
         title: 'Watching and saving',
         stat: '$5K–$15K/mo',
         statLabel: 'projected savings',
@@ -79,7 +74,6 @@ export const sections: Section[] = [
       },
       {
         id: 'sre-b/iac-dedup',
-        illustration: 'sre-b/iac-dedup',
         title: 'Paved roads',
         stat: '−4,900',
         statLabel: 'diff lines · 12 clusters',
@@ -91,7 +85,6 @@ export const sections: Section[] = [
       },
     ],
     diagram: 'equifax-sre',
-    diagramAlt:
-      'Particle diagram of a walled private GovCloud VPC enclosing an interconnected service mesh of worker nodes.',
+    diagramAlt: 'An animated Kubernetes cluster: a turning control-plane helm sends requests to three worker nodes whose pods restart in turn and scale in and out.',
   },
 ];

@@ -1,274 +1,221 @@
-# DESIGN.md — Personal site: "Night shift"
+# DESIGN.md — Personal site: "Starry night"
 
-> Hand-off spec for a coding agent. Everything marked **`TUNE`** is a starting value taken from the prototypes, meant to be adjusted. Everything marked **`TODO`** is content the owner still has to supply. Where this file and your instincts disagree, follow this file and flag the disagreement in your PR.
->
-> The interactive prototypes live on the design canvas ("Particle behavior" page → "Your combination"). Numbers below match that board.
-
-## 0. Files in this hand-off, and what each is the reference for
-
-| File | Use it for | Do **not** use it for |
-|---|---|---|
-| `DESIGN.md` | The source of truth for everything. | — |
-| `behavior-reference.html` | How the particles should **move and feel**: dissolve timing, liquid spring, magnet, solid text breaking apart under the pointer, crisp top bar, colours. Open it in a browser and compare your build side by side. | Architecture. It is a 2D-canvas prototype that draws the "solid" text on a canvas; the real build uses DOM text with a CSS mask (§6.1) and WASM + WebGL. Its moving orange ghost circle is preview-only. |
-| `index.html` (earlier prototype) | Wiring for the **live demos** (Engine panel, Shadow Scrim, Resume Studio), the drawer, and loading a WASM module from base64. | Colours, fonts or particle behaviour. Its black-and-orange palette, sweep-style morphs and repel pointer are **outdated**; follow §3, §4 and §6. |
-| `engine.c` | The shape of the WASM engine: exported buffers, `step()`, `scatter()`, build command. | The physics. It only has the spring and a repel pointer; add the magnet (§6.3) and the dissolve phases (§6.5). |
+> Hand-off spec for a coding agent. Values marked **`TUNE`** come from the prototype and are meant to be adjusted. Items marked **`TODO`** are content the owner still has to supply. Where this file and your instincts disagree, follow this file and flag the disagreement in your PR.
 
 ---
 
-## 1. The idea in one paragraph
+## 0. Files in this hand-off
 
-The whole website sits on **one field of particles**. At rest, the page looks calm and readable: headlines, subtitles and buttons are **solid text**, and only the **diagrams** (the service cluster, the tactical map, the @ ring) are drawn in particles. The moment you touch something, it comes alive: wherever your pointer goes, the solid text **breaks into particles** that swirl toward the pointer like iron filings to a magnet, then settle back and turn solid again. When you move to another section, everything below the top bar **dissolves into a cloud** and **re-forms** as the next page. The mood is a **night shift**: a royal-blue sky, periwinkle light, and a single orange flare that only appears where something is moving or can be pressed. The owner is a site reliability engineer who keeps systems up at night; the site should feel like a quiet city at 3 a.m. with one signal light on.
+| File | Use it for | Do **not** use it for |
+|---|---|---|
+| `DESIGN.md` | The source of truth. | — |
+| `starry-reference.html` | How it should **look, move and feel**. Open it in a browser and compare your build side by side. Every number in §6 comes from it. | Architecture. It paints text on a canvas and fakes scrolling inside a fixed 1280×800 frame. The real site uses real DOM text and native page scroll (§6.1). Its slow auto-scroll after 7 s idle is preview-only. |
+| `engine.c` | The shape of the WebAssembly engine: exported buffers, `step()`, build command. | The physics. Implement §6.3–6.5 (sky homes, assembly, magnet). |
+| `index.html` (old prototype) | Wiring for the three **live demos** and the drawer they open in. | Colours, fonts, particle behaviour. Restyle the demos to §3–§4. |
 
-## 2. Principles (use these to settle any open question)
+Do not mention the owner's next employer anywhere on the site.
 
-1. **Solid when still, particles when touched.** Text is crisp and readable at rest. It becomes particles only where the pointer is and during section changes. Diagrams are always particles.
-2. **Nothing is destroyed.** One particle set lives for the whole visit. Transitions rearrange it; they never clear it and spawn a new one.
-3. **Dissolve between places.** A section change scatters the page into a cloud and condenses it into the next. It should feel like arriving somewhere new.
-4. **The pointer is a magnet.** It gathers nearby particles into a slow swirl around itself. It never shoves things off the screen.
-5. **The top bar never moves.** Name and navigation are always solid, always in the same place. It is the one fixed point you can trust.
-6. **Colour means action.** The flare orange appears only on fast-moving particles and on things you can press. Never decoration.
-7. **Soul over spectacle.** If a choice makes it more impressive but less personal or less readable, don't make it.
+---
+
+## 1. The idea
+
+The site is a **night sky**. Every word, button and diagram on the page is made of stars. Sections you haven't reached are just part of the sky. As you scroll and a section nears the middle of the screen, its stars **leave the sky one by one and assemble** into its heading, text, button and a small **constellation** diagram. As you scroll on, they **drift back into the sky**. Once assembled, text turns **solid** so it reads like a normal page. Your pointer is a gentle **magnet**: wherever it goes, it breaks text back into stars and pulls on the sky around it.
+
+It should feel calm, minimal and quietly alive: mostly dark, mostly empty, with light gathering where there's something to read.
+
+## 2. Principles
+
+1. **Readable first.** At rest, text is real, solid, selectable HTML. Stars are the transition, not the reading surface.
+2. **Normal scroll.** Native, continuous scrolling. No snapping, no scroll-jacking, no slideshow. Sections form and dissolve as a function of where they are on screen.
+3. **The sky is the page.** One set of stars for the whole visit. Stars come from the sky and return to it; nothing is created or destroyed.
+4. **Quiet sky.** Unused stars are sparse and dim. Brightness means "there's content here".
+5. **The pointer is a magnet**, never a shove. Everything near it responds: text, constellations and sky.
+6. **Gold means attention.** Hover, the active nav link and constellation stars only.
 
 ## 3. Colour
 
-Formula: one main hue, a lighter tint of that hue for text and structure (dark-mode polarity), and an accent from the opposite side of the colour wheel. Roughly **70% ground / 25% structure / 5% attention**.
+| Token | Value | Use |
+|---|---|---|
+| `--sky-top` | `#0C1024` | Background gradient, top |
+| `--sky-bottom` | `#080A16` | Background gradient, bottom (vertical linear gradient) |
+| `--star` | `#E8E6DF` | Headings, primary text, assembled stars, button outline |
+| `--star-2` | `#9EA3B5` | Body text, subtitle stars |
+| `--nav-idle` | `#7D8296` | Inactive nav links |
+| `--gold` | `#E9C46A` | Hover, active nav underline, constellation node stars, fast-moving stars |
+| `--line` | `#C9CEE0` at 16% opacity | Constellation lines (opacity scales with how formed the section is) |
 
-| Token | Hex | Role | Contrast on ground |
-|---|---|---|---|
-| `--ground` | `#13245E` | Royal navy. Page background and canvas clear colour. | — |
-| `--ink` | `#B8C9F7` | Periwinkle. Headlines, primary text, particles at rest, outlines. | 8.8 : 1 |
-| `--ink-2` | `#8FA3DC` | Subtitles, inactive nav, subtitle particles. | 5.9 : 1 |
-| `--flare` | `#FF5A1F` | Road-flare orange. Fast particles, hover, active-nav underline, status light. | 4.7 : 1 |
-| `--on-flare` | `#0A1438` | Text on a flare-filled button, if one is used. | 5.8 : 1 on flare |
-| `--rule` | `#2A3C7A` | Hairlines, panel borders. | — |
-| `--panel` | `#0F1E52` | Drawer and card fills. | — |
+Sky star brightness (on `--sky-*`):
 
-Rules:
-- Flare is **never** used for body text or long labels. Hover states, glows, particles, the active-nav underline and the status dot only.
-- No pure black, no pure white, no greys from outside this list.
-- **`TUNE`** If the ground feels too bright on OLED phones, try `#0F1F55`.
+| Star state | Colour | Opacity |
+|---|---|---|
+| Idle sky star | `--star` | 0.16 |
+| Idle sky star, twinkle peak | `--star` | 0.34 |
+| Idle sky star, cool tint (20% of sky stars) | `#AABAF0` | 0.14 |
+| Travelling (assembling or dispersing) | `--star` | 0.55 |
+| Assembled | `--star` or `--star-2` | 0.9–0.95 |
+
+No other colours. No Milky Way band, no glow halos, no random gold stars.
 
 ## 4. Type
 
-| Use | Font | Notes |
+| Use | Font | Size |
 |---|---|---|
-| Headlines | **Instrument Serif**, italic, 400, 80 px desktop / 52 px phone | The voice. |
-| Name (top bar) | **Geist** 800, 22 px | |
-| Nav, subtitles, buttons | **Geist** 500, 18–20 px | |
-| Body copy (project pages) | **Geist** 400, 17–18 px, line-height 1.55, ≤ 68 characters a line | |
-| System details | **IBM Plex Mono** 400 | Status line, engine readout. Sparingly. |
+| Hero headline | Instrument Serif, italic 400 | 88 px (phone ~52 px) |
+| Section headlines | Instrument Serif, italic 400 | 60–64 px (phone ~40 px) |
+| Contact headline ("Say hi.") | Instrument Serif, italic 400 | 104 px (phone ~64 px) |
+| Name in top bar | Instrument Serif, italic 400 | 26 px |
+| Body / subtitles | Inter 400 | 20–21 px, line-height ~1.6, max ~60 characters per line |
+| Nav | Inter 400 | 15 px |
+| Buttons | Inter 500 | 19 px, in a 52 px tall pill with a 2 px `--star` outline |
 
-All from Google Fonts. Wait for `document.fonts.load()` on every face before sampling text into particles, or the particle copy will not line up with the solid text.
+Load fonts and wait for `document.fonts.ready` before sampling any text into star targets.
 
 ## 5. Layout
 
-- Desktop: the canvas is fixed full-viewport behind everything. Words in the left ~half (columns 1–6), the section's diagram in the right half (columns 7–12).
-- **Top bar** (always solid, never particles): name top-left; `work` and `contact` top-right. The current section's nav item is `--ink` with a 2 px flare underline; the others are `--ink-2`.
-- Under the headline: subtitle, then one outlined pill button (2.5 px `--ink` outline, 54 px tall).
-- Phone (< 700 px): diagram in the top ~40% of the screen, words below it, button last. Top bar stays: name + a `menu` item.
-- Optional status line in IBM Plex Mono in a corner, e.g. `● on call` with a flare dot. **`TODO`** decide.
+- Max content width ~1280 px. Text column on the left (x ≈ 96 px, max ~620 px wide); the constellation sits in the right half.
+- **Top bar** (fixed, never made of stars): name top-left; `about`, `work`, `contact` top-right. The section most in view gets `--star` text and a 1.5 px gold underline.
+- **Progress hairline:** a 1 px track on the right edge at 14% opacity, with a 30 px marker at 60% opacity.
+- Each section is roughly one viewport tall (prototype: 800 px hero, 700 px others). **`TUNE`**
+- Phone (< 700 px): the constellation sits above the text, smaller; the text column is full width.
 
-## 6. The particle system
+## 6. The star system
 
-### 6.1 Layers (bottom to top)
+### 6.1 Architecture (real build)
 
-1. **Particle canvas** — WebGL, full viewport. Draws every particle. Keeps a faint motion trail.
-2. **Text layer** — real DOM text (headline, subtitle, button), positioned over the canvas. This is the solid text people read, select and tab to.
-3. **Top bar** — real DOM, never masked, never particles.
+Layers, bottom to top:
+1. **Star canvas.** Fixed, full viewport, WebGL `gl.POINTS`. Draws every star. Positions come from the WASM engine.
+2. **Content.** Real DOM sections in normal document flow, so scrolling, find-in-page, selection and screen readers all work. Text colour is transparent until its section is assembled (§6.6), then fades to solid.
+3. **Top bar.** Real DOM, fixed.
 
-**The "break apart" effect.** The text layer has a CSS mask that cuts a soft hole around the pointer:
+Sampling: for each section, read the on-screen rectangles and computed styles of its heading, body, button and constellation SVG. Draw them into an offscreen 2D canvas, encoding each element as its own group in the red channel (`rgb((g+1)*20, 0, 0)`), and read the pixels back as target points. Store targets **relative to the section's top**, so the screen target is `target + sectionTop − scrollY`. Re-sample on resize (debounced) and after fonts load.
 
-```css
-.text-layer {
-  mask-image: radial-gradient(circle at var(--px) var(--py), transparent 50px, #000 92px);
-}
-```
+### 6.2 Star budget
 
-Inside that hole you see the canvas instead, where the particle copy of the same text is being pulled by the magnet. Outside the hole, the solid text covers its own particles exactly, because the particles were sampled from the same font, size and position.
-
-**Particle visibility rule** for text particles (groups 3–5): draw a particle only if
-- its group is not fully solid (during a transition or while fading back in), **or**
-- it is more than 2 px from its target, **or**
-- its target is inside the pointer hole.
-
-Otherwise skip it; the DOM text is already showing that pixel. Diagram particles (group 6) are always drawn.
-
-### 6.2 Engine
-
-- **Simulation:** WebAssembly. The earlier prototype engine is ~60 lines of C compiled with `clang --target=wasm32 -nostdlib`; **Rust is preferred** if the toolchain is available. Expose position, velocity, target and group buffers plus `step(...)` and `scatter(...)`.
-- **Rendering:** WebGL `gl.POINTS`, positions uploaded from WASM memory each frame.
-- **Fallback:** a plain-JS engine with the identical step function (also used for the WebAssembly vs JavaScript comparison in the Engine demo).
-- **Sampling:** for each section, read the actual on-screen rectangles and computed fonts of the DOM text elements, draw them to an offscreen 2D canvas at the same positions, and draw the section's diagram too. Each element is drawn in its own red-channel code (`rgb((g+1)*20, 0, 0)`) so every covered pixel knows its group. Cache per section per viewport size; rebuild on resize (debounced 150 ms) and after fonts load.
-
-### 6.3 Physics (per particle, per frame)
-
-```
-// Target and stiffness depend on the transition phase (see 6.5)
-a = (target - pos) * k
-
-// Magnet pointer, within radius R
-if d < R:
-    q = 1 - d / R
-    if d < innerR:  a += normalize(pos - pointer) * F * 0.6       // keep a small eye in the middle
-    else:           a -= normalize(pos - pointer) * F * 0.55 * q  // pull in
-    a += perpendicular(pos - pointer) * F * 0.35 * q              // swirl
-
-vel = (vel + a * dt) * damp^(dt * 60)
-pos += vel * dt
-```
-
-### 6.4 Tunable parameters ("Liquid" + "Magnet")
-
-| Name | Value | Meaning | |
-|---|---|---|---|
-| `N` desktop | 15,000 in the 2D prototype | With WebGL + WASM, try 40k–80k. | **`TUNE`** |
-| `N` phone | — | Start at 25k; drop if a mid-range Android stays under 50 fps. | **`TUNE`** |
-| `k` | 38 | Spring stiffness ("Liquid"). Crisp was 70, Floaty 12. | **`TUNE`** |
-| `damp` | 0.90 per 60 fps frame | Velocity damping ("Liquid"). | **`TUNE`** |
-| `trail` | clear at 42% alpha | Motion trail length ("Liquid"). | **`TUNE`** |
-| `R` magnet radius | 126 px | How far the magnet reaches. | **`TUNE`** |
-| `F` force | 5200 | Overall pointer strength. | **`TUNE`** |
-| pull / swirl | 0.55 F / 0.35 F | Ratio sets how much it gathers vs spins. | **`TUNE`** |
-| `innerR` | 18 px | Small empty eye at the pointer. | **`TUNE`** |
-| hole | soft from 50 px to 92 px | Size of the "break apart" window in the solid text. | **`TUNE`** |
-| `hotSpeed` | ~150 px/s | Above this a particle turns flare. | **`TUNE`** |
-| point size | 1.5 px × DPR | | **`TUNE`** |
-| min share per group | subtitle 16%, button 12% | Ensures small text has enough particles to look like itself when it breaks. | **`TUNE`** |
-| idle | no ghost pointer on the real site | The prototype's moving orange circle is only for the canvas preview. | |
-
-### 6.5 Section transition: Dissolve
-
-| Phase | Time | What happens |
+| Pool | Prototype | |
 |---|---|---|
-| Release | 0 s | Text groups switch from solid to particles instantly. Every particle gets a small random kick (±35 px/s). New targets are set. |
-| Cloud | 0 – 0.5 s | Particles are pulled at `0.22 k` toward a soft cloud in the centre of the screen (Gaussian, σ ≈ 105 px, stretched 1.7× horizontally and 0.85× vertically). |
-| Condense | 0.5 – ~1.3 s | Each particle waits a random 0–0.4 s, then its stiffness ramps from 0 to `k` over 0.4 s (squared ease) toward its new target. |
-| Solidify | 1.75 s → 2.1 s | Text groups fade back to solid over ~0.33 s, and their settled particles stop drawing. |
+| Stars per section | 2,600 | **`TUNE`** |
+| Free sky stars (never assemble) | 900 | **`TUNE`** |
+| Total (6 sections) | ~16,500 | With WebGL this can go higher for crisper shapes; keep the sky sparse. |
 
-All of these times are **`TUNE`**. The top bar does not take part; only the active-nav underline moves instantly.
+Within a section, stars are shared between groups in proportion to pixel area, with minimum shares: body 14%, button 8%, constellation lines 10%, constellation nodes 6%. **`TUNE`**
 
-### 6.6 Groups
+### 6.3 Sky homes
 
-| Group | Element | At rest | Under pointer | During dissolve | Hover | Click |
-|---|---|---|---|---|---|---|
-| 0 | Name | solid DOM | solid | solid | flare | Home |
-| 1 | `work` | solid DOM | solid | solid | flare | Work |
-| 2 | `contact` | solid DOM | solid | solid | flare | Contact |
-| 3 | Headline | solid DOM | breaks into particles | particles | — | — |
-| 4 | Subtitle | solid DOM (`--ink-2`) | breaks into particles | particles | — | — |
-| 5 | Button | solid DOM | breaks into particles | particles | flare + pointer cursor | its action (usually the next section) |
-| 6 | Diagram | particles | magnet | particles | — | — |
-| −2 | Spare particles | parked just below the fold | | | | |
+Every star has a home in the sky: a random point in the viewport, scrolled with slight parallax (`homeY − scrollY × 0.04`, wrapped to the viewport). Free sky stars stay there. Section stars return there when their section is out of view. **`TUNE`** parallax.
 
-> Owner's call, recorded: "everything except the top bar of my name and the button to jump to sections" was read as **the top bar (name + nav links) stays solid**. **`TUNE`** if the section button should also stay solid, move group 5 into the "never particles" set.
+Sky stars twinkle: opacity oscillates between the idle and twinkle-peak values (§3) at a random rate between 0.6 and 2.8 radians/second.
+
+**Hidden until needed:** a section star sitting at home is drawn only if it belongs to the 12% "always visible" subset. The rest are invisible until their section starts assembling. This is what keeps the sky quiet. **`TUNE`** (12%).
+
+### 6.4 Section visibility and assembly
+
+For each section, every frame:
+
+```
+d = | (sectionTop + sectionHeight/2 − scrollY) − viewportHeight/2 |   // distance of section centre from screen centre
+v = clamp(1 − (d − 200) / 300, 0, 1)                                    // 1 within ±200 px of centre, 0 beyond ±500 px
+```
+
+Each star has a fixed random `s` in [0, 1). Its assembly amount is:
+
+```
+e = smoothstep( clamp((v − s × 0.85) / 0.15, 0, 1) )
+target = mix(skyHome, sectionTarget, e)
+```
+
+So stars commit one at a time as the section approaches; about 40% are in place when the section is halfway in. Scrolling back reverses it exactly. **`TUNE`** the 200, 300, 0.85 and 0.15.
+
+### 6.5 Physics (per star, per frame)
+
+```
+k = assembling (e > 0) ? 34 : 17                 // spring stiffness toward target
+a = (target − pos) × k
+if pointer within R:                              // magnet
+    q = 1 − d/R
+    if d < 16:  a += away(pointer) × F × 0.6       // small empty eye
+    else:       a += toward(pointer) × F × 0.5 × q
+    a += perpendicular × F × 0.34 × q             // swirl
+vel = (vel + a·dt) × 0.88^(dt×60)
+pos += vel·dt
+```
+
+| Name | Value | |
+|---|---|---|
+| `k` assembling / idle | 34 / 17 | **`TUNE`** |
+| damping | 0.88 per 60 fps frame | **`TUNE`** |
+| magnet radius `R` | 130 px | **`TUNE`** |
+| magnet force `F` | 4,200 | **`TUNE`** |
+| gold speed threshold | ~170 px/s (speed² > 30,000) | **`TUNE`** |
+| star size | 1.1 px (90%), 1.6 px (10%); constellation nodes 2.4 px | **`TUNE`** |
+
+### 6.6 Solid text and the break-apart effect
+
+- A section's text becomes **solid** once `v > 0.97`. Solid opacity then rises at 2.5/second to 1. When `v` drops below 0.97, solid opacity drops to 0 immediately and the stars take over.
+- While solid, the text stars that are within 3 px of their targets are not drawn; the DOM text shows instead.
+- **Break apart under the pointer:** mask the DOM text with a soft hole that follows the pointer (`mask-image: radial-gradient(circle at var(--px) var(--py), transparent 50px, #000 90px)`). Inside the hole you see the star copy of the same text, being pulled by the magnet.
+- Constellation lines are DOM/SVG strokes at `16% × v` opacity. Constellation node stars are always drawn, in gold once assembled.
 
 ## 7. Navigation
 
-- **Sections:** Home → Work (one sub-page per project) → About → Contact. **`TODO`** confirm the final list.
-- **Triggers:** top-bar links, the section button, keyboard (Tab / Enter), and scroll. Scroll is **stepped**: one wheel gesture or swipe = one section, with a cooldown of at least the dissolve length (~1.8 s). **`TUNE`**
-- **URL:** each section has a hash (`#work`, `#shadow-scrim`, `#contact`) so links are shareable and Back works (Back plays the same dissolve).
-- **Between projects inside Work:** same dissolve for now. **`TUNE`** a shorter version (0.3 s cloud) may feel better for small hops.
+- Native scroll. Wheel, trackpad, touch and keyboard all just work.
+- Top-bar links and the hero button smooth-scroll to their section's centre (`scrollIntoView({ block: 'center', behavior: 'smooth' })`).
+- Hash links (`#about`, `#work`, `#contact`) for sharing and the Back button.
 
-## 8. Content (per section)
+## 8. Content
 
 All copy is a draft. **`TODO`** owner to rewrite in their own voice.
 
-### Home
-- Headline: *I keep systems up.*
-- Subtitle: SRE today. Software engineer at Capital One from 2027.
-- Button: **See the work**
-- Diagram: service cluster (nodes and edges).
+| Section | Headline | Body | Button | Constellation |
+|---|---|---|---|---|
+| Hero | *I keep systems up.* | Site reliability engineer. I build small, careful tools, and when I'm not at a keyboard I'm usually on a court. | See the work → scrolls to Work | Small 4-star shape, top right |
+| About | *Reliability, mostly.* | Site reliability engineer on the platform services team at Equifax Workforce Solutions. Studying computer science at Georgia Tech, currently Machine Learning for Trading. | — | Service cluster (7 stars, 9 lines) |
+| Work: Shadow Scrim | *Shadow Scrim* | A counter-strat sandbox for Valorant, built with a friend for the Cloud9 × JetBrains hackathon. | Live demo | A generic map outline with two bright "site" stars (not a real Valorant map) |
+| Work: Resume Studio | *Resume Studio* | An open-source resume builder: keep every bullet you have written, let a model pick the right ones, watch the page update live. | Live demo | A page outline with text-line strokes |
+| Work: Particle engine | *Particle engine* | The WebAssembly simulation drawing every star on this page. Push them around; they always find their way home. | Poke it | Three wavy lines of stars |
+| Contact | *Say hi.* | **`TODO`** email, plus GitHub / LinkedIn / Resume links | Copy email (copies, label becomes "Copied") | Small 5-star shape |
 
-### Work: Shadow Scrim
-- Headline: *Shadow Scrim*
-- Subtitle: A counter-strat sandbox, built with a friend for the Cloud9 × JetBrains hackathon.
-- Button: **Live demo** → opens the Shadow Scrim demo.
-- Diagram: a generic tactical map outline with sites A and B. **Do not** reproduce a real Valorant map.
-- Link: Devpost. **`TODO`** project URL.
-
-### Work: Resume Studio
-- Headline: *Resume Studio*
-- Subtitle: Open-source resume builder: a bullet bank, AI picks the right ones, live preview.
-- Button: **Live demo**
-- Diagram: resume page outline with text lines.
-- Link: GitHub. **`TODO`** repo URL.
-
-### Work: Platform reliability
-- **`TODO`** what the owner can say publicly about their SRE work at Equifax Workforce Solutions.
-
-### About
-- Georgia Tech OMSCS (currently Machine Learning for Trading), moving toward AI systems. Diagram: candlestick chart.
-
-### Contact
-- Headline: *Say hi.*
-- Subtitle: the email address.
-- Button: **Copy email** → copies to clipboard; the button breaks into particles and re-forms as "Copied".
-- Diagram: an @ inside two rings.
-- Links: GitHub, LinkedIn, Resume PDF. **`TODO`** all URLs and email.
+**`TODO`**: Devpost and GitHub URLs, email, resume PDF, domain. Real resume bullets for the Resume Studio demo.
 
 ## 9. Live demos
 
-Open in a **drawer**: right side on desktop (≤ 480 px wide), bottom sheet on phones (88% height). Panel uses `--panel` and a `--rule` border. Esc and a 44 px close button close it, and focus returns to the opener. The particle field keeps running behind it at half pointer force.
+Open in a drawer: right side on desktop (≤ 480 px), bottom sheet on phones. Background `#0C1024` at 96% opacity, 1 px `#9EA3B5` border at 20% opacity, Esc and a 44 px close button, focus returns to the opener. While it's open, the sky keeps running at half magnet force.
 
-1. **Engine:** WebAssembly / JavaScript toggle, live ms-per-step readout and measured speed-up, sliders for particle count, magnet strength and stiffness, **Explode**, **Reset**.
-2. **Shadow Scrim (mini):** 2D top-down map with walls. Tap to place attackers, tap one to remove it, drag the defender. Shaded visibility polygon from the defender. "Find the best angle" searches for the spot that sees the most attackers and animates there. **`TODO`** swap for an embed of the real project if it is hosted.
-3. **Resume Studio (mini):** role presets plus an editable job description; a bullet bank scored by keyword overlap; top 4 on a paper preview with matched words highlighted. **`TODO`** replace the sample bullets with real ones before launch.
+1. **Engine:** WebAssembly/JavaScript toggle with a live ms-per-step readout, sliders for star count and magnet strength, and a "Scatter" button.
+2. **Shadow Scrim (mini):** place attackers on a map, drag the defender, see the visibility area, "Find the best angle". **`TODO`** swap for the real project if it's hosted.
+3. **Resume Studio (mini):** role presets and a job-description box; a sample bullet bank is scored and the top four shown on a paper preview. **`TODO`** real bullets.
 
-The earlier prototype (`index.html` + `engine.c`) has working versions of the engine, all three demos and the drawer. Reuse their logic, but restyle them to §3 and §4 (see §0).
+Reuse the logic from `index.html`; restyle everything to §3–§4.
 
 ## 10. Accessibility
 
-- Because text is real DOM at rest, screen readers, search, selection, copy and keyboard focus work normally. The canvas is `aria-hidden="true"`.
-- Each diagram gets a short text description (visually hidden) for screen readers.
-- `prefers-reduced-motion: reduce` → no dissolve (cross-fade the text layer over 200 ms instead), no magnet, no trails. Diagrams render as static particles or as plain SVG lines. **`TUNE`** which.
-- Touch targets ≥ 44 px. Visible focus ring: 2 px flare, 3 px offset.
-- Contrast per §3. No information carried by colour alone.
-- Touch: dragging a finger acts as the pointer, but a tap must still activate links and buttons immediately; don't let the magnet swallow the tap.
+- Real DOM text everywhere; the star canvas is `aria-hidden="true"`. Constellations get short visually-hidden descriptions.
+- `prefers-reduced-motion: reduce` → no assembly animation, no magnet, no twinkle. Sections render solid immediately and the sky is a static, sparse star field.
+- Touch targets ≥ 44 px; visible focus ring (2 px gold, 3 px offset).
+- Contrast: `--star` and `--star-2` on the sky both exceed 7:1.
+- With JavaScript off, the page is a readable dark page with all content.
 
-## 11. Performance budget
+## 11. Performance
 
-- 60 fps on a 2020 MacBook Air and an iPhone 12; ≥ 45 fps on a mid-range Android. Simulation step ≤ 2 ms at desktop N.
-- Skip drawing settled text particles (§6.1); that is most of them most of the time.
+- 60 fps on a 2020 MacBook Air and an iPhone 12; ≥ 45 fps on a mid-range Android. Simulation step ≤ 2 ms.
+- Skip drawing hidden home stars and solid text stars (§6.3, §6.6); most stars are skipped most of the time.
 - Pause the loop when the tab is hidden; drop to 30 fps when nothing has moved for 3 s.
-- First meaningful paint < 1.5 s: the DOM text and top bar render immediately; diagram particles fade in once fonts load and the first section is sampled.
-- Total JS (excluding fonts) < 150 KB gzipped. The WASM module is ~2 KB. Cap DPR at 2.
+- First paint < 1.5 s: show the DOM text solid immediately on load, then hand off to the stars once fonts load and sampling finishes.
+- JS (excluding fonts) < 150 KB gzipped; cap DPR at 2.
 
-## 12. Tech stack (suggested, not mandatory)
+## 12. Suggested stack
 
-- Vite + TypeScript, no framework required (Svelte or React only if the agent can justify it).
-- Rust → `wasm32-unknown-unknown` (or C via clang) for the engine; raw WebGL for points.
-- Deploy: static host (GitHub Pages, Vercel or Cloudflare Pages). **`TODO`** domain.
-
-```
-/src
-  engine/        # Rust or C source, build script, JS fallback with identical step()
-  render/        # WebGL setup, shaders
-  sample/        # DOM-to-points sampler, diagram draw functions, group encoding
-  sections/      # content and per-section diagrams
-  pointer/       # magnet + text-layer mask hole
-  transitions/   # dissolve state machine
-  demos/         # engine, scrim, resume
-  main.ts
-/public          # resume.pdf, og image
-DESIGN.md
-```
+Vite + TypeScript, no framework required. Rust → `wasm32-unknown-unknown` (or C via clang, as in `engine.c`) for the engine; raw WebGL for points. Static hosting (GitHub Pages, Vercel or Cloudflare Pages).
 
 ## 13. Acceptance checklist
 
-- [ ] At rest, every headline, subtitle and button is crisp, selectable DOM text; no particles visible over them.
-- [ ] Moving the pointer over text breaks only the part under the pointer into particles, which swirl into the magnet and re-form when the pointer leaves.
-- [ ] Clicking `work` dissolves everything below the top bar into a cloud and re-forms the Work page; the top bar never moves.
-- [ ] Text turns solid again about 2 s after a section change.
-- [ ] Hovering a nav link or button turns it flare; the active section has a flare underline.
-- [ ] Tab moves through every interactive element in order with a visible focus ring.
-- [ ] With reduced motion on, nothing animates and every section is readable.
-- [ ] With JavaScript off, the whole site is readable as plain HTML.
-- [ ] All three demos open, work on a phone, and close with Esc.
-- [ ] Frame-rate budget in §11 met on the listed devices.
-- [ ] No `TODO` left in shipped copy.
-
-## 14. Out of scope (for now)
-
-- Terminal grain (ASCII) mode — possible later toggle.
-- Work map (pan/zoom canvas) — possible later view of the Work section.
-- Sound.
+- [ ] Scrolling is native and continuous; there is no snapping anywhere.
+- [ ] At the top, the hero is fully formed and solid; the rest of the sky is sparse and dim.
+- [ ] Scrolling slowly between two sections shows the next one visibly assembling star by star and the previous one dissolving.
+- [ ] Scrolling back reverses the motion exactly.
+- [ ] Once a section is centred, its text is crisp, selectable DOM text.
+- [ ] Moving the pointer over text breaks only the part under it into stars, which swirl and re-form when it leaves.
+- [ ] Nav links smooth-scroll to sections; the active link is underlined in gold.
+- [ ] Reduced motion: nothing animates and everything is readable.
+- [ ] All three demos open, work on a phone and close with Esc.
+- [ ] Side-by-side with `starry-reference.html`, the motion and palette match.
+- [ ] No `TODO` left in shipped copy, and no mention of the owner's next employer.

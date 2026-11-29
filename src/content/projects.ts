@@ -13,18 +13,15 @@ export const sections: Section[] = [
     cards: [
       {
         id: 'resume-studio-bank',
-        illustration: 'projects/resume-studio-bank',
         text: 'Organizes accomplishments in a reusable bullet bank grounded in real work.',
       },
       {
         id: 'resume-studio-ai',
-        illustration: 'projects/resume-studio-ai',
         text: 'Uses AI to pick the right bullets and updates a live document preview.',
       },
     ],
     diagram: 'resume-studio',
-    diagramAlt:
-      'A document page outline with horizontal text lines and one highlighted bullet row.',
+    diagramAlt: 'A cursor drags a bullet from a bullet bank onto a resume page, then rewrites another line as a caret blinks.',
   },
   {
     id: 'codesnap',
@@ -41,20 +38,17 @@ export const sections: Section[] = [
     cards: [
       {
         id: 'codesnap-pipeline',
-        illustration: 'projects/codesnap-pipeline',
         text: 'AI-assisted Python and OpenCode pipeline turns repos into semantic architecture artifacts.',
       },
       {
         id: 'codesnap-graph',
-        illustration: 'projects/codesnap-graph',
         stat: '3D',
         statLabel: 'Spectacles AR',
         text: 'Renders interactive 3D repository graphs in Lens Studio and JavaScript.',
       },
     ],
     diagram: 'codesnap',
-    diagramAlt:
-      'An AR glasses frame enclosing a 3D perspective graph of connected repository nodes.',
+    diagramAlt: 'A repository graph floating in augmented reality: labelled cards joined by edges above a floor grid, slowly circling as one card is selected.',
   },
   {
     id: 'projects',
@@ -71,7 +65,6 @@ export const sections: Section[] = [
     cards: [
       {
         id: 'projects/connect',
-        illustration: 'projects/connect-voice',
         title: 'Connect',
         stat: '1st',
         statLabel: 'E-Hacks 2026',
@@ -84,7 +77,6 @@ export const sections: Section[] = [
       },
       {
         id: 'projects/aria',
-        illustration: 'projects/aria-agent',
         title: 'A.R.I.A.',
         stat: '2nd',
         statLabel: 'TruHacks 2026 · 1,138 courses',
@@ -97,7 +89,6 @@ export const sections: Section[] = [
       },
       {
         id: 'projects/foodsafe',
-        illustration: 'projects/foodsafe-vision',
         title: 'Foodsafe',
         stat: '2nd',
         statLabel: 'HackKU 2025 · 90% accuracy',
@@ -110,7 +101,6 @@ export const sections: Section[] = [
       },
       {
         id: 'projects/shadow-scrim',
-        illustration: 'projects/shadow-scrim-sandbox',
         title: 'Shadow Scrim',
         stat: 'C9 × JB',
         statLabel: 'Hackathon sandbox',
@@ -122,7 +112,6 @@ export const sections: Section[] = [
       },
       {
         id: 'projects/claritas',
-        illustration: 'projects/claritas-curriculum',
         title: 'Claritas Learning',
         stat: 'Gemini',
         statLabel: 'Pydantic · Socratic AI',
@@ -135,7 +124,6 @@ export const sections: Section[] = [
       },
       {
         id: 'projects/smaller-builds',
-        illustration: 'projects/smaller-builds',
         title: 'Smaller builds',
         stat: '8',
         statLabel: 'AI, voice & systems builds',
@@ -153,7 +141,6 @@ export const sections: Section[] = [
       },
     ],
     diagram: 'projects',
-    diagramAlt:
-      'A 3×3 grid of project icons representing Connect, A.R.I.A., Foodsafe, Shadow Scrim, Claritas, and smaller builds.',
+    diagramAlt: 'A three-by-three field of project stars with signals travelling between them.',
   },
 ];
