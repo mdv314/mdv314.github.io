@@ -22,7 +22,7 @@ export const sections: Section[] = [
 ];
 
 export const owner = {
-  name: 'Maanav Damaraju',
+  name: 'Maanav',
   email: 'maanavdamaraju@gmail.com',
   linkedin: 'https://linkedin.com/in/maanavdamaraju',
   github: null as string | null,

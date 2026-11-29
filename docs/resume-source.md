@@ -3,7 +3,7 @@
 Do not invent numbers, employers, dates or claims. Rephrase for voice, but every fact must trace to a line here.
 Phone number intentionally omitted — never publish it.
 
-- Name: Maanav Damaraju
+- Name on the site: Maanav (first name only)
 - Email: maanavdamaraju@gmail.com
 - LinkedIn: linkedin.com/in/maanavdamaraju
 - GitHub / Devpost / project URLs: TODO (owner will supply) — render as disabled/placeholder links, clearly marked in code with `TODO(owner)`.
