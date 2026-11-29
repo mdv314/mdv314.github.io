@@ -1,0 +1,25 @@
+[
+  {
+    "check": "all relative assets and links exist",
+    "count": 181,
+    "pass": true
+  },
+  {
+    "check": "phone report width",
+    "pass": true
+  },
+  {
+    "check": "video metadata",
+    "source": "videos/desktop-walkthrough.webm",
+    "duration": 68.84,
+    "width": 1440,
+    "height": 900
+  },
+  {
+    "check": "video metadata",
+    "source": "videos/phone-walkthrough.webm",
+    "duration": 22.8,
+    "width": 390,
+    "height": 844
+  }
+]

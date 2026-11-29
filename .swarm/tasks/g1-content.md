@@ -1,0 +1,11 @@
+# g1-content — restructure into fewer, denser sections
+Owner feedback: "too many sections, too much to scroll through. One section per experience: SRE at Equifax, SRE intern at Equifax, World Wide Tech, Resume Studio, CodeSnap, and all other projects grouped together."
+Own: `src/content/**`, `src/illustrations/**`, `src/sections/diagrams/**`. `src/types.ts` now has `BulletCard.title?` and `BulletCard.details?: string[]` (a tile shows title+stat+short text; `details` = the full bullet sentences revealed when expanded).
+New section order (exactly these ids): `home`, `equifax-sre`, `equifax-intern`, `wwt`, `research`, `resume-studio`, `codesnap`, `projects`, `about`, `contact`.
+- `equifax-sre`: ONE section. 6 tiles = the 6 old chapters (GovCloud from zero / Upgrades nobody noticed / Barnacle / Tools for the agents / Watching and saving / Paved roads). Each tile: `title`, best `stat`+`statLabel`, ≤ 90-char `text` summary, `details` = that chapter's bullets rewritten as one crisp sentence each (all 19 SRE bullets appear exactly once across tiles). Reuse the old illustrations. Headline e.g. "I keep systems up." is home's — pick a distinct ≤5-word headline. Diagram: reuse govcloud or mesh diagram, or merge.
+- `equifax-intern`, `wwt`, `research`: one section each, 3–5 compact cards, short text, `details` optional.
+- `resume-studio`, `codesnap`: one section each (keep current content, tightened).
+- `projects`: ONE section grouping Connect, A.R.I.A., Foodsafe, Shadow Scrim, Claritas as tiles (title = project, stat = award or key number, text ≤ 90 chars, details = 1–3 sentences + stack), plus one final tile "Smaller builds" whose details list Megaminer, EchoPlay, Copyrighting in LLMs, On Track, Allergen Detection, Movie Recommendation, NN from scratch, Weather DB. Keep `links` (null hrefs = TODO(owner)). Diagram: grid/constellation of project icons.
+- Buttons chain to the next section in order; `contact` → `#home`. Remove the old `work` index section and all old chapter/project sections; keep `navGroup` sensible (`work` for experiences/projects).
+- Facts only from `docs/resume-source.md` (and r1 content fixes already applied — don't reintroduce "36-hour" etc.).
+Verify: tsc, tests (update any test that hardcodes old section ids), and a script asserting the 19 SRE bullets are covered once.

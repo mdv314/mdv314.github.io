@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;800&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, confident, an engineer's instrument rather than a brochure
+   IDEA: the site is a running simulation; every section is the same particles rebuilt
+   PICTURE: ~100k WebAssembly-driven points forming the name, then a cluster, a map, a page, a chart
+   COLOUR and TYPE: near-black field, bone-white points, one vermilion for motion and action; Geist
+   LAYOUT: full-bleed canvas behind; copy left, shape right; stacked on phones; demos in a side drawer */
+:root{color-scheme:dark;--bg:#0b0b0c;--ink:#eeede8;--mute:#a9a8a2;--line:#2c2c2f;--acc:#ff5a36;--panel:rgba(16,16,18,.94)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+a{color:inherit}
+.top{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px max(4vw,16px);pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{font-weight:800;letter-spacing:-.02em;text-decoration:none;font-size:18px}
+.nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nav a,.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:22px;font:500 15px Geist,system-ui,sans-serif;text-decoration:none;border:1px solid transparent;background:none;color:var(--ink);cursor:pointer}
+.nav a:hover{border-color:var(--line)}
+.btn{border-color:var(--line);background:rgba(11,11,12,.6);backdrop-filter:blur(6px)}
+.btn:hover{border-color:#55555a}
+.btn.go{background:var(--acc);border-color:var(--acc);color:#140804}
+.btn.go:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+main{position:relative;z-index:2;pointer-events:none}
+.sec{min-height:100vh;display:flex;align-items:center;padding:96px max(5vw,16px)}
+.copy{max-width:400px;pointer-events:auto}
+.sec.hero{align-items:flex-end;padding-bottom:64px}
+.hero .copy{max-width:520px}
+h1,h2{font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:0 0 14px;text-wrap:balance}
+h1{font-size:clamp(28px,3.4vw,40px)}
+h2{font-size:clamp(32px,4vw,52px)}
+p{margin:0 0 22px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.hint{font-size:14px;color:#8a8984;margin-top:18px}
+.mail{font:500 clamp(22px,3vw,30px) Geist,sans-serif;letter-spacing:-.02em;color:var(--ink);margin-bottom:22px;display:block}
+.hud{position:fixed;right:max(4vw,16px);bottom:18px;z-index:4;font:13px "Geist Mono",ui-monospace,monospace;color:#8a8984;pointer-events:none;text-align:right}
+.hud b{color:var(--ink);font-weight:400}
+/* drawer */
+.drawer{position:fixed;z-index:10;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--panel);backdrop-filter:blur(14px);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:20px;letter-spacing:-.02em}
+.x{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.db{overflow-y:auto;padding:20px;flex:1}
+.demo[hidden]{display:none}
+.demo p{font-size:15px;margin-bottom:16px}
+.ctl{display:grid;gap:6px;margin-bottom:18px}
+.ctl label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.ctl output{color:var(--ink);font-family:"Geist Mono",monospace}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:flex;border:1px solid var(--line);border-radius:22px;padding:3px;margin-bottom:18px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:19px;background:none;color:var(--mute);font:500 15px Geist,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#111}
+.big{font:400 clamp(40px,8vw,56px)/1 "Geist Mono",monospace;letter-spacing:-.04em;margin:4px 0 4px}
+.big small{font-size:16px;color:var(--mute);letter-spacing:0}
+.cmp{font-size:14px;color:var(--mute);margin-bottom:20px;min-height:22px}
+.fig{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#111113}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.status{font-size:15px;margin:12px 0 14px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--ink);font:500 14px Geist,sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+textarea{width:100%;min-height:96px;resize:vertical;background:#111113;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:16px/1.45 Geist,sans-serif}
+.paper{background:#f3f2ee;color:#151515;border-radius:6px;padding:22px 22px 18px;margin:16px 0;font-size:14px;line-height:1.5;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.paper h4{margin:0;font-size:20px;letter-spacing:-.02em}
+.paper .sub{color:#666;margin-bottom:12px;font-size:13px}
+.paper .hd{font-weight:800;font-size:13px;border-bottom:1px solid #ccc;padding-bottom:3px;margin:8px 0 8px}
+.paper ul{margin:0;padding-left:18px}.paper li{margin-bottom:6px}
+.paper mark{background:#ffd9cf;color:inherit;border-radius:2px;padding:0 1px}
+.paper .empty{color:#777}
+.bank{display:grid;gap:8px}
+.bi{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start;font-size:14px;color:var(--mute)}
+.bi.on{color:var(--ink)}
+.meter{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--acc)}
+.note{font-size:13px;color:#8a8984}
+@media(max-width:700px){
+ .sec{align-items:flex-end;padding-bottom:72px;padding-top:52vh}
+ .sec.hero{padding-top:96px}
+ .copy{max-width:none}
+ .hud{display:none}
+ .drawer{top:auto;width:100%;height:88vh;border-left:0;border-top:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(102%)}
+ .nav a.hide-s{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.drawer{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="brand" href="#home" id="brand">Your Name</a>
+  <nav class="nav" aria-label="Main">
+    <a class="hide-s" href="#work">Work</a>
+    <a class="hide-s" href="#contact">Contact</a>
+    <button class="btn" data-demo="engine" type="button">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h4l3-8 3 16 3-8h3"/></svg>Engine
+    </button>
+  </nav>
+</header>
+
+<main>
+  <section class="sec hero" id="home" data-shape="0">
+    <div class="copy">
+      <h1>Software and reliability engineer. I keep systems up and build things worth keeping.</h1>
+      <div class="row">
+        <button class="btn go" data-demo="engine" type="button">Poke the engine</button>
+        <a class="btn" href="#work">See the work</a>
+      </div>
+      <div class="hint">Drag through the name. Scroll and the same particles rebuild every section.</div>
+    </div>
+  </section>
+
+  <section class="sec" id="work" data-shape="1">
+    <div class="copy">
+      <h2>Keeping platforms up</h2>
+      <p>Site reliability engineer on the platform services team at Equifax Workforce Solutions. From February 2027, software engineer in Capital One's Technology Development Program in Plano.</p>
+    </div>
+  </section>
+
+  <section class="sec" data-shape="2">
+    <div class="copy">
+      <h2>Shadow Scrim</h2>
+      <p>A counter-strategy sandbox for Valorant, built with a friend for the Cloud9 × JetBrains hackathon. Place the other team, then find the angle that answers them.</p>
+      <div class="row">
+        <button class="btn go" data-demo="scrim" type="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Live demo</button>
+        <a class="btn" href="https://cloud9.devpost.com">Devpost ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" data-shape="3">
+    <div class="copy">
+      <h2>Resume Studio</h2>
+      <p>An open-source resume builder built around a bullet bank. Paste a job description, the right bullets rise to the top, and the page updates as you type.</p>
+      <div class="row">
+        <button class="btn go" data-demo="resume" type="button"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Live demo</button>
+        <a class="btn" href="https://github.com/">GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" data-shape="4">
+    <div class="copy">
+      <h2>Always studying</h2>
+      <p>Georgia Tech's online master's in computer science. This term: Machine Learning for Trading. The long arc points toward AI systems.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="contact" data-shape="5">
+    <div class="copy">
+      <h2>Say hi</h2>
+      <a class="mail" href="mailto:you@example.com">you@example.com</a>
+      <div class="row">
+        <a class="btn" href="https://github.com/">GitHub ↗</a>
+        <a class="btn" href="https://www.linkedin.com/">LinkedIn ↗</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="hud" id="hud" aria-live="off"></div>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dtitle">
+  <div class="dh"><h3 id="dtitle">Demo</h3>
+    <button class="x" id="dclose" type="button" aria-label="Close demo"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="db">
+    <section class="demo" id="demo-engine" data-title="Particle engine" hidden>
+      <p>The simulation behind this page: a spring to each particle's target plus pointer repulsion, stepped every frame. Switch engines to compare the same code path in WebAssembly and plain JavaScript.</p>
+      <div class="seg" role="group" aria-label="Engine">
+        <button type="button" data-eng="wasm" aria-pressed="true">WebAssembly</button>
+        <button type="button" data-eng="js" aria-pressed="false">JavaScript</button>
+      </div>
+      <div class="big" id="ms">0.00<small> ms per step</small></div>
+      <div class="cmp" id="cmp">Switch engines to compare.</div>
+      <div class="ctl"><label for="cN">Particles <output id="oN"></output></label><input id="cN" type="range" min="10000" max="120000" step="5000"></div>
+      <div class="ctl"><label for="cF">Repel force <output id="oF"></output></label><input id="cF" type="range" min="0" max="160" step="5"></div>
+      <div class="ctl"><label for="cK">Spring stiffness <output id="oK"></output></label><input id="cK" type="range" min="4" max="90" step="2"></div>
+      <div class="row"><button class="btn go" id="boom" type="button">Explode</button><button class="btn" id="reset" type="button">Reset</button></div>
+    </section>
+
+    <section class="demo" id="demo-scrim" data-title="Shadow Scrim" hidden>
+      <p>Tap the map to place attackers, tap one to remove it, and drag the orange defender. The shaded area is what the defender can see.</p>
+      <div class="fig"><canvas id="scrim" aria-label="Tactical map with sightlines" role="img"></canvas></div>
+      <div class="status" id="sstat"></div>
+      <div class="row"><button class="btn go" id="best" type="button">Find the best angle</button><button class="btn" id="sclear" type="button">Clear attackers</button></div>
+    </section>
+
+    <section class="demo" id="demo-resume" data-title="Resume Studio" hidden>
+      <p>Pick a role or paste any job description. Bullets are scored against it and the best four land on the page.</p>
+      <div class="chips" id="presets"></div>
+      <label class="note" for="jd">Job description</label>
+      <textarea id="jd"></textarea>
+      <div class="paper" id="paper"></div>
+      <div class="bank" id="bank"></div>
+      <p class="note" style="margin-top:14px">Sample bullet bank. Swap in your own.</p>
+    </section>
+  </div>
+</aside>
+
+<script>
+{
+const WASM_B64 = 'AGFzbQEAAAABHARgAAF/YAJ/fQBgA39/fwF/YAh/fX19fX19fQADCAcAAAABAQIDBAUBcAEBAQUGAQGAAYABBgkBfwFBkISpAgsHRAcGbWVtb3J5AgAHcG9zX3B0cgAAB3RndF9wdHIAAQVtYXhfbgACB3NjYXR0ZXIAAwpzZWVkX2Nsb3VkAAQEc3RlcAAGCr4IBwgAQZCIgIAACwgAQZCg9YAACwYAQcCpBwvxAQEDfwJAIABBAUgNAEEAKAKAiICAACECQZCSzYEAIQMDQCADIAJBDXQgAnMiAkERdiACcyICQQV0IAJzIgJBCHazQwAAgDOUQwAAAL+SIAGUIAMqAgCSOAIAIANBBGoiBCACQQ10IAJzIgJBEXYgAnMiAkEFdCACcyICQQh2s0MAAIAzlEMAAAC/kiABlCAEKgIAkjgCACADQQhqIgQgAkENdCACcyICQRF2IAJzIgJBBXQgAnMiAkEIdrNDAACAM5RDAAAAv5IgAZQgBCoCAJI4AgAgA0EMaiEDIABBf2oiAA0AC0EAIAI2AoCIgIAACwuAAgICfwF9AkAgAEEBSA0AQQAoAoCIgIAAIQJBkJLNgQBBACAAQQxsEIWAgIAAGkGQiICAACEDA0AgA0EMakEANgIAIAMgAkENdCACcyICQRF2IAJzIgJBBXQgAnMiAkEIdrNDAACAM5RDAAAAv5IgAZQiBCAEkjgCACADQQRqIAJBDXQgAnMiAkERdiACcyICQQV0IAJzIgJBCHazQwAAgDOUQwAAAL+SIAGUOAIAIANBCGogAkENdCACcyICQRF2IAJzIgJBBXQgAnMiAkEIdrNDAACAM5RDAAAAv5IgAZQ4AgAgA0EQaiEDIABBf2oiAA0AC0EAIAI2AoCIgIAACwuaAQEDfwJAIAJFDQAgACEDIAIhBAJAIAJBB3EiBUUNACACQXhxIQQgACEDA0AgAyABOgAAIANBAWohAyAFQX9qIgUNAAsLIAJBCEkNAANAIAMgAToAByADIAE6AAYgAyABOgAFIAMgAToABCADIAE6AAMgAyABOgACIAMgAToAASADIAE6AAAgA0EIaiEDIARBeGoiBA0ACwsgAAuRAwYBfQN/An0Bfwh9AX8CQCAAQQFIDQAgBCAElCEIQQAhCUGQiICAACEKA0AgCUGYoPWAAGoqAgAgCkEIaiILKgIAIgyTIAaUIQ0gCUGUoPWAAGoqAgAgCkEEaiIOKgIAIg+TIAaUIRAgCUGQoPWAAGoqAgAgCioCACIRkyAGlCESAkAgESACkyITIBOUIA8gA5MiFCAUlJIiFSAIXUUNACAVQ3fMKzJeRQ0AQwAAgD8gFZEiFSAElZMgBZQiFkOamRk/lCANkiENIBQgFiAVlSIVlCAQkiEQIBMgFZQgEpIhEgsgCUGQks2BAGoiFyASIAGUIBcqAgCSIAeUIhI4AgAgCUGUks2BAGoiFyAQIAGUIBcqAgCSIAeUIhA4AgAgCUGYks2BAGoiFyANIAGUIBcqAgCSIAeUIg04AgAgCyANIAGUIAySOAIAIA4gECABlCAPkjgCACAKIBIgAZQgEZI4AgAgCkEMaiASIBKUIBAgEJSSkTgCACAKQRBqIQogCUEMaiEJIABBf2oiAA0ACwsLCwsBAEGACAsEoozWkgBwBG5hbWUADAtlbmdpbmUud2FzbQE9BwAHcG9zX3B0cgEHdGd0X3B0cgIFbWF4X24DB3NjYXR0ZXIECnNlZWRfY2xvdWQFBm1lbXNldAYEc3RlcAcSAQAPX19zdGFja19wb2ludGVyCQgBAAUuZGF0YQA4CXByb2R1Y2VycwEMcHJvY2Vzc2VkLWJ5AQxVYnVudHUgY2xhbmcRMTguMS4zICgxdWJ1bnR1MSkALA90YXJnZXRfZmVhdHVyZXMCKw9tdXRhYmxlLWdsb2JhbHMrCHNpZ24tZXh0';
+const NAME = 'YOUR NAME';               // the particles spell this
+const MAX = 120000;
+const small = matchMedia('(max-width:700px)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ACC = [1.0, 0.353, 0.212];
+const DEF = { n: small ? 36000 : 80000, force: 70, k: 36 };
+const P = { n: DEF.n, force: DEF.force, k: DEF.k, damp: 0.9, radius: small ? 0.32 : 0.24 };
+document.getElementById('brand').textContent = NAME === 'YOUR NAME' ? 'Your Name' : NAME;
+
+/* ---------- engines ---------- */
+function jsEngine() {
+  const pos = new Float32Array(MAX * 4), vel = new Float32Array(MAX * 3), tgt = new Float32Array(MAX * 3);
+  return {
+    id: 'js', name: 'JavaScript', pos, tgt,
+    step(n, dt, mx, my, R, F, k, damp) {
+      const r2 = R * R;
+      for (let i = 0; i < n; i++) {
+        const a = i * 4, b = i * 3;
+        let ax = (tgt[b] - pos[a]) * k, ay = (tgt[b + 1] - pos[a + 1]) * k, az = (tgt[b + 2] - pos[a + 2]) * k;
+        const dx = pos[a] - mx, dy = pos[a + 1] - my, d2 = dx * dx + dy * dy;
+        if (d2 < r2 && d2 > 1e-8) { const d = Math.sqrt(d2), f = F * (1 - d / R) / d; ax += dx * f; ay += dy * f; az += F * (1 - d / R) * 0.6; }
+        vel[b] = (vel[b] + ax * dt) * damp; vel[b + 1] = (vel[b + 1] + ay * dt) * damp; vel[b + 2] = (vel[b + 2] + az * dt) * damp;
+        pos[a] += vel[b] * dt; pos[a + 1] += vel[b + 1] * dt; pos[a + 2] += vel[b + 2] * dt;
+        pos[a + 3] = Math.sqrt(vel[b] * vel[b] + vel[b + 1] * vel[b + 1]);
+      }
+    },
+    scatter(n, amt) { for (let i = 0; i < n * 3; i++) vel[i] += (Math.random() - 0.5) * amt; },
+    cloud(n, s) { for (let i = 0; i < n; i++) { pos[i*4] = (Math.random()-.5)*s*2; pos[i*4+1] = (Math.random()-.5)*s; pos[i*4+2] = (Math.random()-.5)*s; } vel.fill(0); }
+  };
+}
+async function wasmEngine() {
+  const bytes = Uint8Array.from(atob(WASM_B64), c => c.charCodeAt(0));
+  const { instance } = await WebAssembly.instantiate(bytes);
+  const e = instance.exports, buf = e.memory.buffer;
+  return { id: 'wasm', name: 'WebAssembly', pos: new Float32Array(buf, e.pos_ptr(), MAX * 4), tgt: new Float32Array(buf, e.tgt_ptr(), MAX * 3),
+    step: e.step, scatter: e.scatter, cloud: e.seed_cloud };
+}
+
+/* ---------- WebGL ---------- */
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false });
+const VS = `attribute vec4 a;uniform float asp,yaw,pitch,ps,t;varying float s;
+void main(){vec3 p=a.xyz;p.x+=sin(t*1.3+p.y*9.+p.z*50.)*.003;p.y+=cos(t*1.1+p.x*7.)*.003;
+float cy=cos(yaw),sy=sin(yaw);p=vec3(p.x*cy+p.z*sy,p.y,-p.x*sy+p.z*cy);
+float cp=cos(pitch),sp=sin(pitch);p=vec3(p.x,p.y*cp-p.z*sp,p.y*sp+p.z*cp);
+float w=1.-p.z*.35;gl_Position=vec4(p.x/asp/w,p.y/w,0.,1.);gl_PointSize=ps/w;s=a.w;}`;
+const FS = `precision mediump float;varying float s;uniform vec3 acc;
+void main(){vec2 c=gl_PointCoord-.5;if(dot(c,c)>.25)discard;float h=clamp((s-.12)*.9,0.,1.);
+gl_FragColor=vec4(mix(vec3(.93,.93,.9),acc,h),.5+h*.3);}`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog); gl.useProgram(prog);
+const U = {}; for (const u of ['asp', 'yaw', 'pitch', 'ps', 't', 'acc']) U[u] = gl.getUniformLocation(prog, u);
+const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, MAX * 16, gl.DYNAMIC_DRAW);
+const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
+gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.clearColor(0.043, 0.043, 0.047, 1);
+gl.uniform3fv(U.acc, ACC);
+
+let dpr = 1, aspect = 1;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+  aspect = innerWidth / innerHeight; gl.viewport(0, 0, cv.width, cv.height);
+}
+
+/* ---------- shapes ---------- */
+const off = document.createElement('canvas'), oc = off.getContext('2d', { willReadFrequently: true });
+const cache = new Map();
+function fitText(c, b, str) {
+  let s = b.h; c.font = `800 ${s}px Geist, system-ui, sans-serif`;
+  s = Math.min(s, s * b.w / c.measureText(str).width) * 0.98;
+  c.font = `800 ${s}px Geist, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(str, b.x + b.w / 2, b.y + b.h / 2);
+}
+function sub(b, ar) { let w = b.w, h = b.w / ar; if (h > b.h) { h = b.h; w = h * ar; } return { x: b.x + (b.w - w) / 2, y: b.y + (b.h - h) / 2, w, h }; }
+const SHAPES = [
+  (c, b) => fitText(c, b, NAME),
+  (c, b) => { // service cluster
+    b = sub(b, 1.45); const m = Math.min(b.w, b.h), Q = ([x, y]) => [b.x + x * b.w, b.y + y * b.h];
+    const N = [[.08,.5],[.3,.16],[.3,.84],[.55,.5],[.76,.14],[.8,.82],[.94,.46]];
+    const E = [[0,1],[0,2],[1,3],[2,3],[3,4],[3,5],[4,6],[5,6],[1,4],[2,5]];
+    c.lineWidth = m * .012; for (const [i, j] of E) { const a = Q(N[i]), d = Q(N[j]); c.beginPath(); c.moveTo(...a); c.lineTo(...d); c.stroke(); }
+    N.forEach((n, i) => { const [x, y] = Q(n), r = m * (i === 3 ? .1 : .065);
+      c.clearRect(x - r, y - r, 2 * r, 2 * r); c.lineWidth = r * .28; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke();
+      c.beginPath(); c.arc(x, y, r * .35, 0, 7); c.fill(); });
+  },
+  (c, b) => { // generic tactical map
+    b = sub(b, 1.35); const m = Math.min(b.w, b.h), X = x => b.x + x * b.w, Y = y => b.y + y * b.h;
+    c.lineWidth = m * .014;
+    const O = [[.04,.22],[.34,.22],[.34,.05],[.66,.05],[.66,.22],[.96,.22],[.96,.78],[.66,.78],[.66,.95],[.34,.95],[.34,.78],[.04,.78]];
+    c.beginPath(); O.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); c.closePath(); c.stroke();
+    c.strokeRect(X(.1), Y(.33), b.w * .17, b.h * .34); c.strokeRect(X(.73), Y(.33), b.w * .17, b.h * .34);
+    c.beginPath(); c.moveTo(X(.44), Y(.3)); c.lineTo(X(.44), Y(.7)); c.moveTo(X(.56), Y(.3)); c.lineTo(X(.56), Y(.7)); c.stroke();
+    c.font = `800 ${b.h * .2}px Geist, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('A', X(.185), Y(.5)); c.fillText('B', X(.815), Y(.5));
+  },
+  (c, b) => { // resume page
+    b = sub(b, .78); const X = x => b.x + x * b.w, Y = y => b.y + y * b.h;
+    c.lineWidth = b.w * .012; c.strokeRect(b.x, b.y, b.w, b.h);
+    c.fillRect(X(.1), Y(.08), b.w * .5, b.h * .055); c.fillRect(X(.1), Y(.17), b.w * .3, b.h * .02);
+    const L = [0,.8,.72,.78,.5,0,.84,.6,.74,.42,0,.8,.66,.7];
+    let y = .27; for (const w of L) { if (!w) { c.fillRect(X(.1), Y(y), b.w * .22, b.h * .028); y += .055; continue; } c.fillRect(X(.1), Y(y), b.w * w, b.h * .016); y += .045; }
+  },
+  (c, b) => { // candles
+    b = sub(b, 1.5); let v = .5, sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const n = 20, cw = b.w / n; c.lineWidth = Math.max(2, cw * .12);
+    for (let i = 0; i < n; i++) {
+      const o = v; v = Math.min(.85, Math.max(.15, v + (R() - .45) * .16)); const hi = Math.max(o, v) + R() * .07, lo = Math.min(o, v) - R() * .07;
+      const x = b.x + i * cw + cw / 2, Y = q => b.y + (1 - q) * b.h * .9;
+      c.beginPath(); c.moveTo(x, Y(hi)); c.lineTo(x, Y(lo)); c.stroke();
+      const t = Y(Math.max(o, v)), h = Math.max(3, Y(Math.min(o, v)) - t);
+      if (v >= o) c.fillRect(x - cw * .3, t, cw * .6, h); else { c.lineWidth = cw * .1; c.strokeRect(x - cw * .27, t, cw * .54, h); c.lineWidth = Math.max(2, cw * .12); }
+    }
+    c.fillRect(b.x, b.y + b.h * .97, b.w, b.h * .015);
+  },
+  (c, b) => fitText(c, b, 'say hi'),
+];
+function boxFor(i, W, H) {
+  const narrow = aspect < 1;
+  if (i === 0) return narrow ? { x: W * .06, y: H * .2, w: W * .88, h: H * .3 } : { x: W * .05, y: H * .16, w: W * .9, h: H * .44 };
+  return narrow ? { x: W * .08, y: H * .1, w: W * .84, h: H * .36 } : { x: W * .46, y: H * .15, w: W * .48, h: H * .7 };
+}
+function targets(i) {
+  const key = i + ':' + innerWidth + 'x' + innerHeight;
+  if (cache.has(key)) return cache.get(key);
+  const H = 380, W = Math.round(H * aspect); off.width = W; off.height = H;
+  oc.clearRect(0, 0, W, H); oc.fillStyle = oc.strokeStyle = '#fff'; oc.lineCap = oc.lineJoin = 'round';
+  SHAPES[i](oc, boxFor(i, W, H));
+  const d = oc.getImageData(0, 0, W, H).data, pts = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 110) pts.push(x, y);
+  const out = new Float32Array(MAX * 3), m = pts.length / 2;
+  for (let k = 0; k < MAX; k++) {
+    const j = m ? (Math.random() * m | 0) * 2 : 0;
+    out[k*3] = ((pts[j] || W / 2) + Math.random()) / W * 2 * aspect - aspect;
+    out[k*3+1] = 1 - ((pts[j+1] || H / 2) + Math.random()) / H * 2;
+    out[k*3+2] = (Math.random() - .5) * .14;
+  }
+  cache.set(key, out); return out;
+}
+
+/* ---------- state & loop ---------- */
+let E, engines = {}, cur = -1;
+const ptr = { x: 99, y: 99, nx: 0, ny: 0 }, tilt = { y: 0, p: 0 };
+function setShape(i, force) {
+  if (i === cur && !force) return; cur = i;
+  E.tgt.set(targets(i).subarray(0, MAX * 3));
+  if (!reduce) E.scatter(P.n, 1.4);
+}
+function toWorld(cx, cy) { ptr.x = (cx / innerWidth * 2 - 1) * aspect; ptr.y = 1 - cy / innerHeight * 2; ptr.nx = cx / innerWidth - .5; ptr.ny = cy / innerHeight - .5; }
+addEventListener('pointermove', e => toWorld(e.clientX, e.clientY), { passive: true });
+addEventListener('touchmove', e => { const t = e.touches[0]; if (t) toWorld(t.clientX, t.clientY); }, { passive: true });
+addEventListener('pointerdown', e => toWorld(e.clientX, e.clientY), { passive: true });
+document.addEventListener('pointerleave', () => { ptr.x = ptr.y = 99; });
+addEventListener('touchend', () => { ptr.x = ptr.y = 99; });
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.x = ptr.y = 99; });
+addEventListener('blur', () => { ptr.x = ptr.y = 99; });
+
+const stepMs = { wasm: 0, js: 0 };
+let last = performance.now(), ema = 0, fps = 60;
+function frame(t) {
+  const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
+  fps += ((dt > 0 ? 1 / dt : 60) - fps) * .05;
+  tilt.y += (ptr.nx * .2 - tilt.y) * .04; tilt.p += (ptr.ny * .14 - tilt.p) * .04;
+  const s0 = performance.now();
+  E.step(P.n, dt, ptr.x, ptr.y, P.radius, P.force, P.k, Math.pow(P.damp, dt * 60));
+  const ms = performance.now() - s0; ema += (ms - ema) * .08; stepMs[E.id] = ema;
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, E.pos.subarray(0, P.n * 4));
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.uniform1f(U.asp, aspect); gl.uniform1f(U.yaw, tilt.y); gl.uniform1f(U.pitch, tilt.p);
+  gl.uniform1f(U.ps, (small ? 1.7 : 1.5) * dpr); gl.uniform1f(U.t, reduce ? 0 : t / 1000);
+  gl.drawArrays(gl.POINTS, 0, P.n);
+  requestAnimationFrame(frame);
+}
+
+const hud = document.getElementById('hud'), msEl = document.getElementById('ms'), cmp = document.getElementById('cmp');
+setInterval(() => {
+  hud.innerHTML = `<b>${P.n.toLocaleString()}</b> particles · <b>${E.name}</b> · <b>${ema.toFixed(2)}</b> ms/step · ${Math.round(fps)} fps`;
+  msEl.firstChild.nodeValue = ema.toFixed(2);
+  if (stepMs.wasm && stepMs.js) { const r = stepMs.js / stepMs.wasm; cmp.textContent = r >= 1 ? `WebAssembly is ${r.toFixed(1)}× faster than JavaScript on this device.` : `JavaScript is ${(1 / r).toFixed(1)}× faster here: your JIT is having a great day.`; }
+}, 400);
+
+function useEngine(id) {
+  const next = engines[id]; if (!next || next === E) return;
+  next.pos.set(E.pos.subarray(0, MAX * 4)); next.tgt.set(E.tgt.subarray(0, MAX * 3)); E = next;
+  for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === id);
+}
+
+/* ---------- sections ---------- */
+const secs = [...document.querySelectorAll('.sec')];
+const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) setShape(+e.target.dataset.shape); }, { threshold: .55 });
+let rT; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { resize(); cache.clear(); setShape(cur, true); }, 150); });
+
+/* ---------- drawer ---------- */
+const dr = document.getElementById('drawer'), dt_ = document.getElementById('dtitle'), dclose = document.getElementById('dclose');
+let opener = null;
+function openDemo(id, from) {
+  opener = from;
+  for (const d of document.querySelectorAll('.demo')) d.hidden = d.id !== 'demo-' + id;
+  dt_.textContent = document.getElementById('demo-' + id).dataset.title;
+  dr.classList.add('open'); dr.setAttribute('aria-hidden', 'false'); dclose.focus({ preventScroll: true });
+  if (id === 'scrim') requestAnimationFrame(sizeScrim);
+}
+function closeDemo() { dr.classList.remove('open'); dr.setAttribute('aria-hidden', 'true'); if (opener) opener.focus({ preventScroll: true }); }
+for (const b of document.querySelectorAll('[data-demo]')) b.addEventListener('click', () => openDemo(b.dataset.demo, b));
+dclose.addEventListener('click', closeDemo);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dr.classList.contains('open')) closeDemo(); });
+
+/* engine demo controls */
+const cN = document.getElementById('cN'), cF = document.getElementById('cF'), cK = document.getElementById('cK');
+function syncCtl() { cN.value = P.n; cF.value = P.force; cK.value = P.k;
+  document.getElementById('oN').textContent = P.n.toLocaleString(); document.getElementById('oF').textContent = P.force; document.getElementById('oK').textContent = P.k; }
+cN.addEventListener('input', () => { const old = P.n; P.n = +cN.value; if (P.n > old) { E.cloud(P.n, 2.4); } syncCtl(); });
+cF.addEventListener('input', () => { P.force = +cF.value; syncCtl(); });
+cK.addEventListener('input', () => { P.k = +cK.value; syncCtl(); });
+document.getElementById('boom').addEventListener('click', () => E.scatter(P.n, 9));
+document.getElementById('reset').addEventListener('click', () => { P.n = DEF.n; P.force = DEF.force; P.k = DEF.k; syncCtl(); });
+for (const b of document.querySelectorAll('[data-eng]')) b.addEventListener('click', () => useEngine(b.dataset.eng));
+
+/* ---------- Shadow Scrim demo ---------- */
+const sc = document.getElementById('scrim'), sx = sc.getContext('2d'), sstat = document.getElementById('sstat');
+const MW = 400, MH = 300;
+const walls = [[118,50,26,96],[256,154,26,96],[168,204,64,18],[52,196,42,42],[298,42,56,30],[176,52,48,18],[40,90,30,14],[326,226,34,14]];
+const segs = [[0,0,MW,0],[MW,0,MW,MH],[MW,MH,0,MH],[0,MH,0,0]];
+for (const [x, y, w, h] of walls) segs.push([x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]);
+const def = { x: 200, y: 140 };
+let atk = [{ x: 60, y: 50 }, { x: 345, y: 262 }, { x: 340, y: 120 }, { x: 100, y: 268 }];
+let scale = 1, drag = false, anim = 0;
+const inWall = (x, y, m = 6) => x < m || y < m || x > MW - m || y > MH - m || walls.some(([wx, wy, w, h]) => x > wx - m && x < wx + w + m && y > wy - m && y < wy + h + m);
+function ray(ox, oy, dx, dy) {
+  let best = 1e9;
+  for (const [x1, y1, x2, y2] of segs) {
+    const ex = x2 - x1, ey = y2 - y1, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+    const t = ((x1 - ox) * ey - (y1 - oy) * ex) / den, u = ((x1 - ox) * dy - (y1 - oy) * dx) / den;
+    if (t > 0 && u >= 0 && u <= 1 && t < best) best = t;
+  }
+  return best;
+}
+const sees = (p, a) => { const dx = a.x - p.x, dy = a.y - p.y; return ray(p.x, p.y, dx, dy) > 1; };
+function visPoly(p) {
+  const angs = [];
+  for (const [x1, y1, x2, y2] of segs) for (const [x, y] of [[x1, y1], [x2, y2]]) { const a = Math.atan2(y - p.y, x - p.x); angs.push(a - 1e-4, a, a + 1e-4); }
+  return angs.sort((a, b) => a - b).map(a => { const dx = Math.cos(a), dy = Math.sin(a), t = ray(p.x, p.y, dx, dy); return [p.x + dx * t, p.y + dy * t]; });
+}
+function sizeScrim() { const r = sc.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); sc.width = r.width * d; sc.height = r.height * d; scale = sc.width / MW; drawScrim(); }
+function drawScrim() {
+  const s = scale; sx.setTransform(s, 0, 0, s, 0, 0); sx.fillStyle = '#111113'; sx.fillRect(0, 0, MW, MH);
+  sx.strokeStyle = 'rgba(255,255,255,.05)'; sx.lineWidth = 1 / s * 1.5; sx.beginPath();
+  for (let x = 20; x < MW; x += 20) { sx.moveTo(x, 0); sx.lineTo(x, MH); } for (let y = 20; y < MH; y += 20) { sx.moveTo(0, y); sx.lineTo(MW, y); } sx.stroke();
+  const poly = visPoly(def); sx.beginPath(); poly.forEach(([x, y], i) => i ? sx.lineTo(x, y) : sx.moveTo(x, y)); sx.closePath();
+  sx.fillStyle = 'rgba(255,90,54,.16)'; sx.fill();
+  sx.fillStyle = '#34343a'; for (const [x, y, w, h] of walls) sx.fillRect(x, y, w, h);
+  let v = 0;
+  for (const a of atk) {
+    const seen = sees(def, a); if (seen) { v++; sx.strokeStyle = 'rgba(255,90,54,.7)'; sx.setLineDash([4, 4]); sx.lineWidth = 1.2; sx.beginPath(); sx.moveTo(def.x, def.y); sx.lineTo(a.x, a.y); sx.stroke(); sx.setLineDash([]); }
+    sx.fillStyle = '#eeede8'; sx.beginPath(); sx.arc(a.x, a.y, 5.5, 0, 7); sx.fill();
+    if (seen) { sx.strokeStyle = '#ff5a36'; sx.lineWidth = 2; sx.beginPath(); sx.arc(a.x, a.y, 10, 0, 7); sx.stroke(); }
+  }
+  sx.fillStyle = '#ff5a36'; sx.beginPath(); sx.arc(def.x, def.y, 8, 0, 7); sx.fill(); sx.strokeStyle = '#fff'; sx.lineWidth = 2; sx.stroke();
+  sstat.textContent = atk.length ? `${v} of ${atk.length} attackers in sight.` : 'Tap the map to place attackers.';
+}
+function mapPt(e) { const r = sc.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * MW, y: (e.clientY - r.top) / r.height * MH }; }
+sc.addEventListener('pointerdown', e => {
+  const p = mapPt(e);
+  if (Math.hypot(p.x - def.x, p.y - def.y) < 16) { drag = true; sc.setPointerCapture(e.pointerId); return; }
+  const hit = atk.findIndex(a => Math.hypot(p.x - a.x, p.y - a.y) < 13);
+  if (hit >= 0) atk.splice(hit, 1); else if (!inWall(p.x, p.y, 3) && atk.length < 8) atk.push(p);
+  drawScrim();
+});
+sc.addEventListener('pointermove', e => { if (!drag) return; const p = mapPt(e); if (!inWall(p.x, p.y)) { def.x = p.x; def.y = p.y; drawScrim(); } });
+sc.addEventListener('pointerup', () => { drag = false; });
+document.getElementById('sclear').addEventListener('click', () => { atk = []; drawScrim(); });
+document.getElementById('best').addEventListener('click', () => {
+  if (!atk.length) { sstat.textContent = 'Place a few attackers first.'; return; }
+  let best = null, bs = -1;
+  for (let x = 12; x < MW; x += 8) for (let y = 12; y < MH; y += 8) {
+    if (inWall(x, y)) continue; const p = { x, y };
+    const s = atk.filter(a => sees(p, a)).length * 1000 - Math.hypot(x - def.x, y - def.y);
+    if (s > bs) { bs = s; best = p; }
+  }
+  const from = { ...def }, t0 = performance.now(); cancelAnimationFrame(anim);
+  const go = t => { const k = Math.min(1, (t - t0) / 450), e = 1 - (1 - k) ** 3; def.x = from.x + (best.x - from.x) * e; def.y = from.y + (best.y - from.y) * e; drawScrim();
+    if (k < 1) anim = requestAnimationFrame(go); else sstat.textContent += ' Best angle found.'; };
+  anim = requestAnimationFrame(go);
+});
+new ResizeObserver(() => { if (dr.classList.contains('open')) sizeScrim(); }).observe(sc);
+
+/* ---------- Resume Studio demo ---------- */
+const BANK = [
+  { t: 'Built SLO-based alerting for core platform services and cut paging noise for the on-call rotation.', k: ['slo', 'alerting', 'on-call', 'monitoring', 'reliability', 'production'] },
+  { t: 'Automated Kubernetes rollouts with canary checks and one-command rollback.', k: ['kubernetes', 'deploy', 'canary', 'automate', 'rollout'] },
+  { t: 'Wrote Terraform modules to provision cloud infrastructure across environments.', k: ['terraform', 'infrastructure', 'aws', 'cloud'] },
+  { t: 'Ran incident reviews and turned findings into tracked reliability fixes.', k: ['incident', 'reliability', 'postmortem', 'response'] },
+  { t: 'Backtested trading strategies in Python with pandas against a market benchmark.', k: ['python', 'pandas', 'backtest', 'trading', 'strateg', 'statistics'] },
+  { t: 'Trained a random-forest learner to forecast price moves from technical indicators.', k: ['machine learning', 'model', 'forecast', 'python', 'trading', 'statistics'] },
+  { t: 'Shipped a counter-strategy sandbox with a friend in a weekend hackathon, from idea to demo.', k: ['prototype', 'product', 'frontend', 'ship', 'typescript'] },
+  { t: 'Designed an LLM pipeline that ranks resume bullets against a job description.', k: ['llm', 'nlp', 'pipeline', 'python', 'ai', 'ranking'] },
+  { t: 'Wrote a WebAssembly particle engine that moves 100k points at 60 fps in the browser.', k: ['webassembly', 'performance', 'graphics', 'frontend', 'javascript'] },
+];
+const PRESETS = {
+  'Site reliability': 'Site Reliability Engineer. Own monitoring, alerting and SLOs for production services, take part in on-call and incident response, and automate deploys on Kubernetes with Terraform on AWS.',
+  'Quant trading': 'Quantitative trading analyst. Strong Python and pandas, solid statistics, and experience designing and backtesting trading strategies. Machine learning a plus.',
+  'ML engineer': 'Machine learning engineer, AI products. Build LLM and NLP pipelines in Python, ship models to production, and care about performance.',
+};
+const jd = document.getElementById('jd'), paper = document.getElementById('paper'), bank = document.getElementById('bank'), presets = document.getElementById('presets');
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+presets.innerHTML = Object.keys(PRESETS).map(k => `<button type="button" aria-pressed="false">${k}</button>`).join('');
+for (const b of presets.children) b.addEventListener('click', () => { jd.value = PRESETS[b.textContent]; scoreResume(); });
+function scoreResume() {
+  const q = jd.value.toLowerCase();
+  for (const b of presets.children) b.setAttribute('aria-pressed', PRESETS[b.textContent] === jd.value);
+  const sc_ = BANK.map((b, i) => { const hit = b.k.filter(w => q.includes(w)); return { ...b, i, hit, s: hit.length }; });
+  const top = [...sc_].filter(b => b.s).sort((a, b) => b.s - a.s).slice(0, 4);
+  const mark = b => b.hit.reduce((t, w) => t.replace(new RegExp(`(${esc(w)}\\w*)`, 'gi'), '<mark>$1</mark>'), b.t);
+  paper.innerHTML = `<h4>${NAME === 'YOUR NAME' ? 'Your Name' : NAME}</h4><div class="sub">Software engineer</div><div class="hd">Experience</div>` +
+    (top.length ? `<ul>${top.map(b => `<li>${mark(b)}</li>`).join('')}</ul>` : `<div class="empty">Paste a job description and the best bullets land here.</div>`);
+  const mx = Math.max(1, ...sc_.map(b => b.s)), picked = new Set(top.map(b => b.i));
+  bank.innerHTML = sc_.map(b => `<div class="bi${picked.has(b.i) ? ' on' : ''}"><div class="meter"><i style="width:${b.s / mx * 100}%"></i></div><div>${b.t}</div></div>`).join('');
+}
+jd.addEventListener('input', scoreResume);
+
+/* ---------- boot ---------- */
+(async () => {
+  resize(); syncCtl();
+  engines.js = jsEngine();
+  try { engines.wasm = await wasmEngine(); } catch (err) { document.querySelector('[data-eng=wasm]').disabled = true; }
+  E = engines.wasm || engines.js;
+  if (!engines.wasm) useEngine('js');
+  E.cloud(MAX, 2.4);
+  try { await document.fonts.load('800 100px Geist'); } catch (err) {}
+  setShape(0, true);
+  for (const s of secs) io.observe(s);
+  jd.value = PRESETS['Site reliability']; scoreResume();
+  requestAnimationFrame(t => { last = t; frame(t); });
+})();
+}
+</script>
+</body>
+</html>

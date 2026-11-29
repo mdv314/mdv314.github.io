@@ -1,0 +1,8 @@
+# w3-sample — DOM → particle targets sampler
+Own: `src/sample/**`.
+Export `sampleSection(sectionEl: HTMLElement, diagram: DiagramFn | undefined, n: number, viewport:{w:number,h:number}): Targets` and a cache helper `createSampler()` with `get(sectionId, ...)`, `invalidate()`.
+- Offscreen 2D canvas at CSS px size of the viewport (1×). For each `[data-group]` element in the section (3,4,5,7): walk text nodes, use `Range` per word + `getClientRects()` to get each word's exact line box, and `fillText` the word at its baseline using the element's computed font (font-style weight size family), letter-spacing, so particles line up with DOM text pixel-exactly. Baseline: compute from font metrics (`measureText` fontBoundingBoxAscent vs rect). Buttons (`a.pill`): also stroke the rounded outline (2.5px). Inline `<svg>` illustrations inside cards: rasterize them (serialize to data URL Image, or draw their rect via `drawImage` after `await img.decode()`) — the sampler may be async: make `sampleSection` return `Promise<Targets>`.
+- Diagram: draw `diagram(ctx, slotRect)` for `.diagram-slot`.
+- Encode each group in red channel `rgb((g+1)*20,0,0)`; read pixels; collect candidates per group (stride-sample for speed). Allocate n particles across groups proportional to pixel count with minimum shares (subtitle 16%, button 12%, cards 10% if present); leftover → group 255 parked at random x, y = viewport.h + 40. Shuffle assignment.
+- Wait for `document.fonts.ready` before sampling. Performance: sampling one section < 40 ms at 1440×900.
+- Add `src/sample/debug.ts`: `drawDebugOverlay(targets)` draws target points on a 2D canvas overlay at 50% opacity, toggled by `?debug=sample`, for checking alignment with DOM text.

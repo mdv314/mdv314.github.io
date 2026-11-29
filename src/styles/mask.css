@@ -1,0 +1,20 @@
+html.js .sec:not(.is-active) {
+  display: none;
+}
+
+.text-layer.has-particle-mask {
+  --particle-mask: radial-gradient(
+    circle at var(--px, -999px) var(--py, -999px),
+    transparent 50px,
+    #000 92px
+  );
+  -webkit-mask-image: var(--particle-mask);
+  mask-image: var(--particle-mask);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-layer.has-particle-mask {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

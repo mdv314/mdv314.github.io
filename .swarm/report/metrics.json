@@ -1,0 +1,27 @@
+{
+  "assets": [
+    {
+      "file": "engine-D0eaivKV.wasm",
+      "bytes": 5391,
+      "gzip": 2892
+    },
+    {
+      "file": "index-D_2lICf-.js",
+      "bytes": 125204,
+      "gzip": 41716
+    }
+  ],
+  "videos": [
+    {
+      "name": "desktop-walkthrough.webm",
+      "bytes": 6611546
+    },
+    {
+      "name": "phone-walkthrough.webm",
+      "bytes": 3749039
+    }
+  ],
+  "benchmark": "WASM: 0.092 ms/step | JS: 0.363 ms/step | speedup: 3.94x",
+  "screenshots": 54,
+  "layoutFailures": []
+}

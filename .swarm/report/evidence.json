@@ -1,0 +1,428 @@
+{
+  "capturedAt": "2026-11-29T03:23:32.571Z",
+  "browser": "159.0.8154.6",
+  "errors": [],
+  "sections": [
+    {
+      "id": "home",
+      "title": "I keep systems up."
+    },
+    {
+      "id": "work",
+      "title": "The work."
+    },
+    {
+      "id": "sre-govcloud",
+      "title": "GovCloud, from zero."
+    },
+    {
+      "id": "sre-mesh",
+      "title": "Upgrades nobody noticed."
+    },
+    {
+      "id": "sre-barnacle",
+      "title": "Barnacle."
+    },
+    {
+      "id": "sre-agents",
+      "title": "Tools for the agents"
+    },
+    {
+      "id": "sre-observability",
+      "title": "Watching, and saving"
+    },
+    {
+      "id": "sre-platform",
+      "title": "Paved roads"
+    },
+    {
+      "id": "sre-intern",
+      "title": "Four signals at scale."
+    },
+    {
+      "id": "wwt",
+      "title": "Compliance, mapped by RAG."
+    },
+    {
+      "id": "research",
+      "title": "Teaching networks to solve PDEs."
+    },
+    {
+      "id": "codesnap",
+      "title": "CodeSnap"
+    },
+    {
+      "id": "connect",
+      "title": "Connect"
+    },
+    {
+      "id": "aria",
+      "title": "A.R.I.A."
+    },
+    {
+      "id": "foodsafe",
+      "title": "Foodsafe"
+    },
+    {
+      "id": "shadow-scrim",
+      "title": "Shadow Scrim"
+    },
+    {
+      "id": "resume-studio",
+      "title": "Resume Studio"
+    },
+    {
+      "id": "claritas",
+      "title": "Claritas Learning"
+    },
+    {
+      "id": "more-projects",
+      "title": "More projects"
+    },
+    {
+      "id": "about",
+      "title": "Systems, math, and markets."
+    },
+    {
+      "id": "contact",
+      "title": "Say hi."
+    }
+  ],
+  "checks": [
+    {
+      "check": "clipboard success",
+      "label": "Copied",
+      "clipboard": "maanavdamaraju@gmail.com",
+      "pass": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "home",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "work",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-govcloud",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-mesh",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-barnacle",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-agents",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-observability",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-platform",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "sre-intern",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "wwt",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "research",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "codesnap",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "connect",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "aria",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "foodsafe",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "shadow-scrim",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "resume-studio",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "claritas",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "more-projects",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "about",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "desktop",
+      "id": "contact",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "debug overlay",
+      "viewport": "desktop",
+      "pass": true
+    },
+    {
+      "check": "debug overlay",
+      "viewport": "desktop",
+      "pass": true
+    },
+    {
+      "check": "no JS visible sections",
+      "viewport": "desktop",
+      "count": 21
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "home",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "work",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-govcloud",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-mesh",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-barnacle",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-agents",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-observability",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-platform",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "sre-intern",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "wwt",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "research",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "codesnap",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "connect",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "aria",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "foodsafe",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "shadow-scrim",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "resume-studio",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "claritas",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "more-projects",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "about",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "section layout",
+      "viewport": "phone",
+      "id": "contact",
+      "copyOverflow": false,
+      "buttonInViewport": true
+    },
+    {
+      "check": "debug overlay",
+      "viewport": "phone",
+      "pass": true
+    },
+    {
+      "check": "no JS visible sections",
+      "viewport": "phone",
+      "count": 21
+    }
+  ],
+  "videos": [
+    {
+      "file": "desktop-walkthrough.webm",
+      "wallSeconds": 68.159
+    },
+    {
+      "file": "phone-walkthrough.webm",
+      "wallSeconds": 22.054
+    }
+  ]
+}

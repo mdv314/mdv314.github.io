@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Particle behavior reference</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#13245E;color:#B8C9F7;font:15px/1.5 Geist,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh}
+canvas{width:960px;height:540px;max-width:100vw;display:block}
+p{max-width:900px;padding:0 24px;color:#8FA3DC}
+</style>
+</head>
+<body>
+<!--
+  Behaviour reference for DESIGN.md (Night shift).
+  Dissolve transitions, Liquid spring (k 38, damp 0.9, trail 0.42), Magnet pointer,
+  solid text at rest that breaks into particles under the pointer, crisp top bar.
+  2D-canvas prototype, ~15k particles. The real build should use WASM + WebGL and real DOM
+  text with a CSS mask hole (see DESIGN.md section 6.1); this file only shows the intended motion.
+  The orange circle that moves when the mouse is outside is a preview-only ghost pointer: do not ship it.
+-->
+<div>
+<canvas id="c"></canvas>
+<p>Move over the text to break it apart. Click work, contact, Your Name or the button to dissolve into another section.</p>
+</div>
+<script>
+class DCLogic { constructor(p) { this.props = p || {}; this.state = {}; } setState(o, cb) { Object.assign(this.state, o); if (this.onState) this.onState(); if (cb) cb(); } }
+</script>
+<script>
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { hover: -1, page: 0 };
+    this.setCv = (el) => { this.cv = el; };
+    this.ptr = { x: -999, y: -999, on: false, t: 0 };
+  }
+  componentDidMount() { this.boot(); }
+  componentWillUnmount() { this.dead = true; cancelAnimationFrame(this.raf); clearInterval(this.timer); if (this.io) this.io.disconnect(); }
+
+  drawGroup(c, pi, g) {
+    const pg = [
+      { h: 'I keep systems up.', sub: 'SRE today. Software engineer at Capital One from 2027.', btn: 'See the work', art: 0, to: 1 },
+      { h: 'Shadow Scrim', sub: 'A counter-strat sandbox, built with a friend in a hackathon.', btn: 'Say hi', art: 1, to: 2 },
+      { h: 'Say hi.', sub: 'you@example.com', btn: 'Back to the start', art: 2, to: 0 },
+    ][pi];
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    if (g === 0) { c.font = '800 22px Geist, sans-serif'; c.fillText('Your Name', 40, 56); }
+    if (g === 1) { c.font = '500 18px Geist, sans-serif'; c.fillText('work', 760, 54); }
+    if (g === 2) { c.font = '500 18px Geist, sans-serif'; c.fillText('contact', 830, 54); }
+    if (g === 3) { c.font = 'italic 400 80px "Instrument Serif", serif'; c.fillText(pg.h, 36, 240); }
+    if (g === 4) {
+      c.font = '500 20px Geist, sans-serif'; let line = '', y = 294;
+      for (const w of pg.sub.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > 470) { c.fillText(line, 40, y); line = w; y += 30; } else line = t; }
+      c.fillText(line, 40, y);
+    }
+    if (g === 5) { c.font = '500 19px Geist, sans-serif'; const bw = c.measureText(pg.btn).width + 52; c.lineWidth = 2.5; c.beginPath(); c.roundRect(40, 380, bw, 54, 27); c.stroke(); c.fillText(pg.btn, 66, 413); }
+    if (g === 6) {
+      if (pg.art === 0) {
+        const N = [[680,170],[790,120],[890,200],[770,280],[670,380],[890,380],[790,450]], E = [[0,1],[1,2],[0,3],[1,3],[2,3],[3,4],[3,5],[4,6],[5,6]];
+        c.lineWidth = 4; for (const [a, b] of E) { c.beginPath(); c.moveTo(N[a][0], N[a][1]); c.lineTo(N[b][0], N[b][1]); c.stroke(); }
+        N.forEach(([x, y], i) => { const r = i === 3 ? 26 : 18; c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.restore(); c.lineWidth = 6; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); });
+      } else if (pg.art === 1) {
+        const P = [[580,170],[680,170],[680,110],[810,110],[810,170],[920,170],[920,420],[810,420],[810,480],[680,480],[680,420],[580,420]];
+        c.lineWidth = 5; c.beginPath(); P.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.stroke();
+        c.strokeRect(605, 230, 70, 130); c.strokeRect(825, 230, 70, 130);
+        c.beginPath(); c.moveTo(728, 220); c.lineTo(728, 370); c.moveTo(766, 220); c.lineTo(766, 370); c.stroke();
+        c.font = '800 56px Geist, sans-serif'; c.textAlign = 'center'; c.fillText('A', 640, 316); c.fillText('B', 860, 316); c.textAlign = 'left';
+      } else {
+        c.lineWidth = 6; c.beginPath(); c.arc(770, 290, 130, 0, 7); c.stroke();
+        c.lineWidth = 3; c.beginPath(); c.arc(770, 290, 160, 0, 7); c.stroke();
+        c.font = 'italic 400 170px "Instrument Serif", serif'; c.textAlign = 'center'; c.fillText('@', 770, 340); c.textAlign = 'left';
+      }
+    }
+  }
+  scan(pi) {
+    const W = 960, H = 540, off = document.createElement('canvas'); off.width = W; off.height = H;
+    const c = off.getContext('2d', { willReadFrequently: true });
+    for (let g = 0; g < 7; g++) { c.fillStyle = c.strokeStyle = `rgb(${(g + 1) * 20},0,0)`; this.drawGroup(c, pi, g); }
+    const d = c.getImageData(0, 0, W, H).data, by = [[], [], [], [], [], [], []];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (d[k + 3] > 140) { const g = Math.round(d[k] / 20) - 1; if (g >= 0 && g < 7) by[g].push(x, y); } }
+    const bb = by.map(a => { let a0 = 1e9, a1 = 1e9, a2 = -1e9, a3 = -1e9; for (let j = 0; j < a.length; j += 2) { a0 = Math.min(a0, a[j]); a2 = Math.max(a2, a[j]); a1 = Math.min(a1, a[j + 1]); a3 = Math.max(a3, a[j + 1]); } return [a0 - 10, a1 - 10, a2 + 10, a3 + 10]; });
+    const N = this.N, mask = [3, 4, 5, 6], share = { 3: 0, 4: 0.16, 5: 0.12, 6: 0 };
+    let tot = 0; for (const g of mask) tot += by[g].length / 2;
+    const n = Math.min(N, Math.round(tot * 0.75));
+    let w = mask.map(g => Math.max((by[g].length / 2) / tot, share[g])); const ws = w.reduce((a, b) => a + b, 0); w = w.map(v => v / ws);
+    const tx = new Float32Array(N), ty = new Float32Array(N), tg = new Int8Array(N);
+    let i = 0;
+    mask.forEach((g, gi) => { const a = by[g], m = a.length / 2, cnt = gi === mask.length - 1 ? n - i : Math.round(w[gi] * n); for (let k = 0; k < cnt && i < n; k++, i++) { const j = (Math.random() * m | 0) * 2; tx[i] = a[j] + Math.random(); ty[i] = a[j + 1] + Math.random(); tg[i] = g; } });
+    for (; i < N; i++) { tx[i] = Math.random() * W; ty[i] = H + 40; tg[i] = -2; }
+    return { tx, ty, tg, bb };
+  }
+  go(pi) {
+    if (!this.Ls || pi === this.cur) return;
+    this.cur = pi; this.L = this.Ls[pi]; this.sw = performance.now();
+    for (const g of [3, 4, 5]) this.solid[g] = 0;
+    for (let i = 0; i < this.N; i++) { this.vx[i] += (Math.random() - 0.5) * 70; this.vy[i] += (Math.random() - 0.5) * 70; }
+    this.setState({ page: pi, hover: -1 });
+  }
+  async boot() {
+    const cv = this.cv; if (!cv) return;
+    const W = 960, H = 540, N = 15000, dpr = Math.min(window.devicePixelRatio || 1, 2); this.N = N;
+    cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d');
+    const mk = () => { const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); x.scale(dpr, dpr); return [c, x]; };
+    const [pc, pg] = mk(), [lc, lg] = mk();
+    try { await document.fonts.load('500 20px Geist'); await document.fonts.load('800 22px Geist'); await document.fonts.load('italic 400 60px "Instrument Serif"'); } catch (e) {}
+    if (this.dead) return;
+    this.Ls = [0, 1, 2].map(i => this.scan(i)); this.cur = 0; this.L = this.Ls[0];
+    this.x = Float32Array.from(this.L.tx); this.y = Float32Array.from(this.L.ty);
+    this.vx = new Float32Array(N); this.vy = new Float32Array(N);
+    const rr = new Float32Array(N), cx = new Float32Array(N), cy = new Float32Array(N);
+    for (let i = 0; i < N; i++) { rr[i] = Math.random(); const a = Math.random() * 6.283, r = Math.sqrt(-2 * Math.log(Math.random() + 1e-6)) * 105; cx[i] = W / 2 + Math.cos(a) * r * 1.7; cy[i] = H / 2 + Math.sin(a) * r * 0.85; }
+    this.solid = new Float32Array(7).fill(1);
+    this.sw = performance.now() - 5000;
+    this.visible = true;
+    try { this.io = new IntersectionObserver((es) => { this.visible = es[0].isIntersecting; }); this.io.observe(cv); } catch (e) {}
+    this.timer = setInterval(() => { if (!this.ptr.on || performance.now() - this.ptr.t > 4000) this.go((this.cur + 1) % 3); }, 7000);
+    pg.fillStyle = '#13245E'; pg.fillRect(0, 0, W, H);
+    let last = performance.now();
+    const clamp = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+    const K = 38, F = 5200, R = 126, HOLE = 92;
+    const step = (t) => {
+      if (this.dead) return;
+      this.raf = requestAnimationFrame(step);
+      const dt = Math.min((t - last) / 1000, 1 / 30); last = t;
+      if (!this.visible) return;
+      const { tx, ty, tg, bb } = this.L, { x, y, vx, vy } = this, solid = this.solid;
+      const since = (t - this.sw) / 1000, damp = Math.pow(0.9, dt * 60), hv = this.state.hover;
+      let px = this.ptr.x, py = this.ptr.y;
+      if (!this.ptr.on) { const s = t / 1000; px = 300 + Math.sin(s * 0.55) * 230; py = 250 + Math.sin(s * 1.1) * 60; }
+      const settled = since > 1.75;
+      for (const k of [3, 4, 5]) solid[k] = settled ? Math.min(1, solid[k] + dt * 3) : 0;
+      pg.fillStyle = 'rgba(19,36,94,0.42)'; pg.fillRect(0, 0, W, H);
+      const hot = [], dim = [];
+      pg.fillStyle = '#B8C9F7';
+      for (let i = 0; i < N; i++) {
+        let gx = tx[i], gy = ty[i], k = K;
+        if (tg[i] === -2) k = K * 0.3;
+        else if (since < 0.5) { gx = cx[i]; gy = cy[i]; k = K * 0.22; }
+        else { const a = clamp((since - 0.5 - rr[i] * 0.4) / 0.4); k = K * a * a; }
+        let ax = (gx - x[i]) * k, ay = (gy - y[i]) * k;
+        const dx = x[i] - px, dy = y[i] - py, d2 = dx * dx + dy * dy;
+        if (d2 < R * R && d2 > 0.01) {
+          const d = Math.sqrt(d2), q = 1 - d / R;
+          if (d < 18) { ax += dx / d * F * 0.6; ay += dy / d * F * 0.6; } else { ax -= dx / d * F * 0.55 * q; ay -= dy / d * F * 0.55 * q; }
+          ax += -dy / d * F * 0.35 * q; ay += dx / d * F * 0.35 * q;
+        }
+        vx[i] = (vx[i] + ax * dt) * damp; vy[i] = (vy[i] + ay * dt) * damp;
+        x[i] += vx[i] * dt; y[i] += vy[i] * dt;
+        const gi = tg[i];
+        if (gi === -2 && y[i] > H) continue;
+        if (gi >= 3 && gi <= 5 && solid[gi] > 0.98) {
+          const ox = x[i] - tx[i], oy = y[i] - ty[i], hx = tx[i] - px, hy = ty[i] - py;
+          if (ox * ox + oy * oy < 4 && hx * hx + hy * hy > HOLE * HOLE * 0.8) continue;
+        }
+        const sp = vx[i] * vx[i] + vy[i] * vy[i];
+        if ((hv >= 0 && gi === hv) || sp > 22000) hot.push(x[i], y[i]);
+        else if (gi === 4) dim.push(x[i], y[i]);
+        else pg.fillRect(x[i], y[i], 1.5, 1.5);
+      }
+      pg.fillStyle = '#8FA3DC'; for (let j = 0; j < dim.length; j += 2) pg.fillRect(dim[j], dim[j + 1], 1.4, 1.4);
+      pg.fillStyle = '#FF5A1F'; for (let j = 0; j < hot.length; j += 2) pg.fillRect(hot[j], hot[j + 1], 1.7, 1.7);
+      lg.clearRect(0, 0, W, H);
+      for (const k of [3, 4, 5]) { if (solid[k] <= 0) continue; lg.globalAlpha = solid[k]; lg.fillStyle = lg.strokeStyle = k === hv ? '#FF5A1F' : k === 4 ? '#8FA3DC' : '#B8C9F7'; this.drawGroup(lg, this.cur, k); }
+      lg.globalAlpha = 1;
+      lg.globalCompositeOperation = 'destination-out';
+      const grd = lg.createRadialGradient(px, py, HOLE * 0.55, px, py, HOLE); grd.addColorStop(0, 'rgba(0,0,0,1)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+      lg.fillStyle = grd; lg.fillRect(px - HOLE, py - HOLE, HOLE * 2, HOLE * 2);
+      lg.globalCompositeOperation = 'source-over';
+      for (const k of [0, 1, 2]) { lg.fillStyle = k === hv ? '#FF5A1F' : (k > 0 && this.cur === k ? '#B8C9F7' : k === 0 ? '#B8C9F7' : '#8FA3DC'); this.drawGroup(lg, this.cur, k); }
+      if (this.cur > 0) { const b = this.Ls[this.cur].bb[this.cur]; lg.fillStyle = '#FF5A1F'; lg.fillRect(b[0] + 10, b[3] - 4, b[2] - b[0] - 20, 2); }
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(pc, 0, 0); g.drawImage(lc, 0, 0);
+      if (!this.ptr.on) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.strokeStyle = 'rgba(255,90,31,0.6)'; g.lineWidth = 1; g.beginPath(); g.arc(px, py, 6, 0, 7); g.stroke(); }
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  renderVals() {
+    return {
+      setCv: this.setCv,
+      cursor: this.state.hover >= 0 ? 'pointer' : 'default',
+      onMove: (e) => {
+        const r = e.currentTarget.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width * 960, ny = (e.clientY - r.top) / r.height * 540;
+        this.ptr.x = nx; this.ptr.y = ny; this.ptr.on = true; this.ptr.t = performance.now();
+        let h = -1; if (this.L) { const bb = this.L.bb; for (const gi of [0, 1, 2, 5]) { const b = bb[gi]; if (nx > b[0] && nx < b[2] && ny > b[1] && ny < b[3]) h = gi; } }
+        if (h !== this.state.hover) this.setState({ hover: h });
+      },
+      onLeave: () => { this.ptr.on = false; this.ptr.x = this.ptr.y = -999; if (this.state.hover !== -1) this.setState({ hover: -1 }); },
+      onClick: () => {
+        const h = this.state.hover;
+        if (h === 0) this.go(0); else if (h === 1) this.go(1); else if (h === 2) this.go(2);
+        else if (h === 5) this.go([1, 2, 0][this.cur]);
+      }
+    };
+  }
+}
+
+{
+  const cv = document.getElementById('c');
+  const comp = new Component({});
+  comp.cv = cv;
+  comp.onState = () => { cv.style.cursor = comp.state.hover >= 0 ? 'pointer' : 'default'; };
+  const v = comp.renderVals();
+  cv.addEventListener('pointermove', v.onMove);
+  cv.addEventListener('pointerleave', v.onLeave);
+  cv.addEventListener('click', v.onClick);
+  comp.componentDidMount();
+}
+</script>
+</body>
+</html>
