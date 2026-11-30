@@ -97,6 +97,8 @@ export class Sky {
   private dirty = new Set<number>();
   private ro: ResizeObserver | null = null;
   private lastWidth = 0;
+  /** The next re-layout comes from a width change, so star budgets may change too. */
+  private widthChanged = false;
   private magnetScale = 1;
 
   constructor(o: SkyOptions) {
@@ -253,14 +255,22 @@ export class Sky {
    */
   private layout(initial: boolean): void {
     const e = this.e;
+    // Same width (a tile opened, fonts settled): keep every section's star counts so index
+    // ranges never shift and stars elsewhere on the page stay put.
+    const keep = !initial && !this.widthChanged;
+    this.widthChanged = false;
+    const sy = window.scrollY;
     let i = 0;
     for (; i < BUDGET.sky; i++) {
       e.sec[i] = -1;
       this.group[i] = 0;
     }
     this.secs.forEach((s, si) => {
-      const plan = s.sample ? planSection(s.sample, 1000 + si) : null;
+      const plan = s.sample ? (keep ? planSection(s.sample, 1000 + si, s.count) : planSection(s.sample, 1000 + si)) : null;
       const count = Math.min(plan?.count ?? 0, e.max - i);
+      // Text that is showing as DOM hides its stars; move them straight to their new spots
+      // instead of letting them fly there in view.
+      const snap = !initial && (s.solid > TUNE.solidAt || s.leaving);
       s.start = i;
       s.count = count;
       for (let q = 0; q < count; q++, i++) {
@@ -268,9 +278,11 @@ export class Sky {
         e.tx[i] = plan!.tx[q];
         e.ty[i] = plan!.ty[q];
         this.group[i] = plan!.group[q];
+        if (snap) this.placeAt(i, [e.tx[i], e.ty[i] + s.top - sy]);
       }
       s.dStart = i;
-      s.dCount = s.scene && s.box.scale > 0 ? planDiagram(s.scene, s.box.scale, 2000 + si, this.d, i, e.max - i) : 0;
+      const dPlan = s.scene && s.box.scale > 0 ? planDiagram(s.scene, s.box.scale, 2000 + si, this.d, i, e.max - i) : 0;
+      s.dCount = keep ? Math.min(dPlan, s.dCount) : dPlan;
       for (let q = 0; q < s.dCount; q++, i++) {
         e.sec[i] = si;
         this.group[i] = G_DIAGRAM;
@@ -346,6 +358,7 @@ export class Sky {
     const w = this.vw;
     if (w !== this.lastWidth) {
       this.lastWidth = w;
+      this.widthChanged = true;
       for (let i = 0; i < this.secs.length; i++) this.dirty.add(i);
       this.scheduleResample(200);
     }
