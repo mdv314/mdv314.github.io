@@ -21,8 +21,14 @@ interface SectionState {
   inner: HTMLElement;
   fig: HTMLElement | null;
   scene: Scene | null;
-  /** Text breaks into stars (the hero); elsewhere only the diagram does. */
+  /**
+   * Text breaks into stars: the hero always, the first work section only on its top edge
+   * (the hand-off from the hero). Everywhere else only the diagram reforms.
+   */
   dissolve: boolean;
+  enterOnly: boolean;
+  /** An enter-only section that is past centre: its text stays solid DOM. */
+  leaving: boolean;
   /** Document-space top and height of the section; offset of .sec-inner from the section. */
   top: number;
   height: number;
@@ -109,6 +115,8 @@ export class Sky {
         fig,
         scene: (fig && o.scenes[fig.dataset.diagram ?? '']) || null,
         dissolve: el.hasAttribute('data-dissolve'),
+        enterOnly: el.dataset.dissolve === 'enter',
+        leaving: false,
         top: 0, height: 0, innerDx: 0, innerDy: 0,
         box: { x: 0, y: 0, scale: 0 },
         sample: null, start: 0, count: 0, dStart: 0, dCount: 0, live: false,
@@ -149,7 +157,8 @@ export class Sky {
     const sy = window.scrollY;
     for (const s of this.secs) {
       s.v = this.reduced ? 1 : visibility(s.top - sy, s.height, this.vh);
-      s.solid = s.v > TUNE.solidAt ? 1 : 0;
+      s.leaving = this.isLeaving(s, s.top - sy);
+      s.solid = s.v > TUNE.solidAt || s.leaving ? 1 : 0;
     }
     this.writeCss();
     this.started = true;
@@ -370,6 +379,10 @@ export class Sky {
     this.wake();
   };
 
+  private isLeaving(s: SectionState, off: number): boolean {
+    return s.enterOnly && off + s.height / 2 < this.vh / 2;
+  }
+
   private overUi(t: EventTarget | null): boolean {
     return t instanceof Element && t.closest(INTERACTIVE) !== null;
   }
@@ -419,7 +432,8 @@ export class Sky {
       const s = this.secs[si];
       const off = s.top - sy;
       s.v = visibility(off, s.height, this.vh);
-      s.solid = s.v > TUNE.solidAt ? Math.min(1, s.solid + dt * TUNE.solidRate) : 0;
+      s.leaving = this.isLeaving(s, off);
+      s.solid = s.leaving ? 1 : s.v > TUNE.solidAt ? Math.min(1, s.solid + dt * TUNE.solidRate) : 0;
       if ((s.v > 0 && s.v < 1) || (s.solid > 0 && s.solid < 1)) transitioning = true;
       // Animated diagrams only run while their section is on stage.
       if (s.v > 0 && s.scene) {
@@ -471,6 +485,8 @@ export class Sky {
       const a = ease[i];
       const g = group[i];
       if (si >= 0) {
+        // Enter-only text past centre stays DOM; its stars wait out of sight.
+        if (g >= G_HEAD && g <= G_BUTTON && this.secs[si].leaving) continue;
         // Solid text shows the DOM copy; skip its settled stars unless they're under the pointer.
         if (g >= G_HEAD && g <= G_BUTTON && this.secs[si].solid > TUNE.solidAt) {
           const gy = ty[i] + this.secs[si].top - sy;

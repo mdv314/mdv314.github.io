@@ -113,7 +113,7 @@ function renderSection(section: Section, index: number, scenes: Record<string, S
     : '';
 
   return lines(
-    `<section class="sec sec--${escapeHtml(section.id)}" id="${escapeHtml(section.id)}"${index === 0 ? ' data-dissolve' : ''} data-nav-group="${section.navGroup}" aria-labelledby="${escapeHtml(section.id)}-h">`,
+    `<section class="sec sec--${escapeHtml(section.id)}" id="${escapeHtml(section.id)}"${index === 0 ? ' data-dissolve' : index === 1 ? ' data-dissolve="enter"' : ''} data-nav-group="${section.navGroup}" aria-labelledby="${escapeHtml(section.id)}-h">`,
     '<div class="sec-inner">',
     '<div class="sec-head">',
     copy.replace(`<${tag} class="headline"`, `<${tag} id="${escapeHtml(section.id)}-h" class="headline"`),
