@@ -98,12 +98,8 @@ export function sampleSection(section: HTMLElement): SectionSample {
     if (!el.getClientRects().length) continue; // inside a closed <details>
     c.fillStyle = colour(g);
     if (g === G_BUTTON) {
+      // Only the label turns to stars: a starry pill outline lingers as an odd box mid-scroll.
       const r = el.getBoundingClientRect();
-      c.strokeStyle = colour(g);
-      c.lineWidth = 2;
-      c.beginPath();
-      c.roundRect(r.left + 1, r.top - top + 1, r.width - 2, r.height - 2, (r.height - 2) / 2);
-      c.stroke();
       bounds[0] = Math.min(bounds[0], r.top - top);
       bounds[1] = Math.max(bounds[1], r.bottom - top);
     }
