@@ -18,8 +18,7 @@ export const sections: Section[] = [
     subtitle: 'maanavdamaraju@gmail.com',
     button: { label: 'Copy email', href: '#home' },
     links: [
-      /* TODO(owner) */
-      { label: 'GitHub', href: null },
+      { label: 'GitHub', href: 'https://github.com/mdv314' },
       { label: 'LinkedIn', href: 'https://linkedin.com/in/maanavdamaraju' },
       /* TODO(owner) */
       { label: 'Resume PDF', href: null },

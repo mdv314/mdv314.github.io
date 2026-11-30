@@ -25,5 +25,5 @@ export const owner = {
   name: 'Maanav',
   email: 'maanavdamaraju@gmail.com',
   linkedin: 'https://linkedin.com/in/maanavdamaraju',
-  github: null as string | null,
+  github: 'https://github.com/mdv314' as string | null,
 };

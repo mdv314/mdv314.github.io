@@ -9,7 +9,7 @@ export const sections: Section[] = [
     subtitle:
       'Open-source resume builder with a bullet bank, AI selection, and live preview.',
     button: { label: 'Next: CodeSnap', href: '#codesnap' },
-    links: [{ label: 'GitHub', href: null }], // TODO(owner): add GitHub repo URL
+    links: [{ label: 'GitHub', href: 'https://github.com/mdv314' }], // TODO(owner): swap for the repo URL when public
     cards: [
       {
         id: 'resume-studio-bank',
@@ -33,7 +33,7 @@ export const sections: Section[] = [
     button: { label: 'Next: More projects', href: '#projects' },
     links: [
       { label: 'Devpost', href: null }, // TODO(owner): add Devpost URL
-      { label: 'GitHub', href: null }, // TODO(owner): add GitHub URL
+      { label: 'GitHub', href: 'https://github.com/mdv314' }, // TODO(owner): swap for the repo URL when public
     ],
     cards: [
       {
@@ -60,7 +60,7 @@ export const sections: Section[] = [
     button: { label: 'Next: About', href: '#about' },
     links: [
       { label: 'Devpost', href: null }, // TODO(owner): add Devpost URLs
-      { label: 'GitHub', href: null }, // TODO(owner): add GitHub URL
+      { label: 'GitHub', href: 'https://github.com/mdv314' }, // TODO(owner): swap for the repo URL when public
     ],
     cards: [
       {
