@@ -32,7 +32,7 @@ const REL = Object.fromEntries(
   Object.entries(STARS).map(([k, [x, y, r]]) => [k, [(x - PX) * SCALE, (y - PY) * SCALE, r]]),
 ) as Record<Name, [number, number, number]>;
 
-const OMEGA = (Math.PI * 2) / 48; // one turn every 48 s
+const OMEGA = (Math.PI * 2) / 20; // one turn every 20 s
 
 /** Background stars of the long exposure: radius, starting angle, trail length, brightness. */
 const FIELD = Array.from({ length: 16 }, (_, i) => ({
