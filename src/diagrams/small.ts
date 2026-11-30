@@ -1,29 +1,4 @@
-import { arc, dot, hash, lerp, seg, span, TAU, type Prim, type Scene } from './prims';
-
-/** Hero: a small four-star constellation that breathes, crossed now and then by a shooting star. */
-const HOME: [number, number, number][] = [[80, 96, 6], [232, 214, 4], [342, 128, 5], [176, 352, 4]];
-const HOME_E: [number, number][] = [[0, 1], [1, 2], [1, 3]];
-
-export const home: Scene = {
-  still: 0,
-  prims(t) {
-    const out: Prim[] = [];
-    const pos = HOME.map(([x, y], i) => [x + 4 * Math.sin(t * 0.45 + i * 1.7), y + 4 * Math.cos(t * 0.38 + i * 2.3)]);
-    for (const [a, b] of HOME_E) out.push(seg(pos[a][0], pos[a][1], pos[b][0], pos[b][1], 'line'));
-    HOME.forEach(([, , r], i) => out.push(dot(pos[i][0], pos[i][1], r * (1 + 0.1 * Math.sin(t * 1.9 + i)), 'node')));
-
-    // Shooting star every 8 s.
-    const p = t % 8;
-    const cyc = Math.floor(t / 8);
-    const f = span(p, 4, 4.9);
-    const sx = lerp(20, 160, hash(cyc, 1)), sy = lerp(10, 60, hash(cyc, 2));
-    const ex = sx + 230, ey = sy + 150;
-    const hx = lerp(sx, ex, f), hy = lerp(sy, ey, f);
-    const tail = 0.28 * Math.sin(f * Math.PI);
-    out.push(seg(lerp(sx, ex, Math.max(0, f - tail)), lerp(sy, ey, Math.max(0, f - tail)), hx, hy, 'gold', { a: p > 4 && f < 1 ? 1 : 0, n: 30 }));
-    return out;
-  },
-};
+import { arc, dot, hash, lerp, seg, TAU, type Prim, type Scene } from './prims';
 
 /** More projects: a field of nine projects with signals travelling between them. */
 const PROJ: [number, number, number][] = [

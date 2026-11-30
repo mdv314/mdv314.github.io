@@ -6,13 +6,14 @@ import type { Prim, Scene } from './prims';
 import { rag } from './rag';
 import { resume } from './resume';
 import { signals } from './signals';
-import { contact, home, projects } from './small';
+import { contact, projects } from './small';
+import { zeta } from './zeta';
 
 export type { Prim, Scene } from './prims';
 
 /** Scene per section `diagram` key. */
 export const scenes: Record<string, Scene> = {
-  home,
+  zeta,
   'equifax-sre': kubernetes,
   'equifax-intern': signals,
   wwt: rag,

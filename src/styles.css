@@ -230,7 +230,12 @@ main {
   text-wrap: balance;
 }
 .sec--home .headline {
-  font-size: 88px;
+  font-size: 156px;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.sec--home .eyebrow {
+  margin-bottom: 14px;
 }
 .sec--contact .headline {
   font-size: 104px;
@@ -448,8 +453,12 @@ a.text-link:hover {
 }
 
 /* ---------- Star hand-off (JS only, DESIGN.md §6.6) ---------- */
-/* Text stays solid until the star system takes over; then each section's --solid drives it. */
+/* The hero's text dissolves into stars: --solid drives it. Other sections keep their text
+   and only ease it in and out; their diagrams are what reform from stars. */
 .js-stars .fade {
+  opacity: min(1, calc(0.2 + var(--v, 1) * 2.4));
+}
+.js-stars .sec[data-dissolve] .fade {
   opacity: var(--solid, 1);
 }
 /* With the star field running, diagrams are drawn (and animated) entirely in stars. */
@@ -457,7 +466,7 @@ a.text-link:hover {
   visibility: hidden;
 }
 /* The soft hole under the pointer where text breaks into stars. */
-.js-stars .sec-inner {
+.js-stars .sec[data-dissolve] .sec-inner {
   -webkit-mask-image: radial-gradient(circle at var(--px, -999px) var(--py, -999px), transparent 50px, #000 90px);
   mask-image: radial-gradient(circle at var(--px, -999px) var(--py, -999px), transparent 50px, #000 90px);
 }
@@ -472,7 +481,7 @@ a.text-link:hover {
     --gutter: 56px;
   }
   .sec--home .headline {
-    font-size: 72px;
+    font-size: 120px;
   }
   .sec--contact .headline {
     font-size: 88px;
@@ -522,7 +531,7 @@ a.text-link:hover {
     font-size: 40px;
   }
   .sec--home .headline {
-    font-size: 52px;
+    font-size: 84px;
   }
   .sec--contact .headline {
     font-size: 64px;

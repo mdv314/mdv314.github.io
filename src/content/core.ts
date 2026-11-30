@@ -4,11 +4,12 @@ export const sections: Section[] = [
   {
     id: 'home',
     navGroup: 'home',
-    headline: 'I keep systems up.',
-    subtitle: 'Site reliability engineer at Equifax Workforce Solutions.',
+    eyebrow: 'Infrastructure software engineering',
+    headline: 'Maanav',
+    subtitle: 'SRE at Equifax · M.S. CS at Georgia Tech',
     button: { label: 'See the work', href: '#equifax-sre' },
-    diagram: 'home',
-    diagramAlt: 'A small four-star constellation that drifts gently while a shooting star crosses it.',
+    diagram: 'zeta',
+    diagramAlt: 'The Riemann zeta function on the critical line, tracing loops through the complex plane and passing through the origin at each zero.',
   },
   {
     id: 'contact',

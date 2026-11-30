@@ -13,12 +13,16 @@ import { G_BODY, G_BUTTON, G_DIAGRAM, G_HEAD, sampleSection, type SectionSample 
 /** Pointer hole radius for solid text (matches the CSS mask's outer edge). */
 const HOLE = 90;
 const GOLD_SPEED2 = 30_000;
+/** Pointer over any of these: no magnet, so stars never crowd what you're trying to use. */
+const INTERACTIVE = 'a, button, summary, details, input, label, [role="button"], .card, .pill, .topbar';
 
 interface SectionState {
   el: HTMLElement;
   inner: HTMLElement;
   fig: HTMLElement | null;
   scene: Scene | null;
+  /** Text breaks into stars (the hero); elsewhere only the diagram does. */
+  dissolve: boolean;
   /** Document-space top and height of the section; offset of .sec-inner from the section. */
   top: number;
   height: number;
@@ -76,7 +80,7 @@ export class Sky {
   private vw = 1;
   private vh = 1;
   private dpr = 1;
-  private ptr = { x: -9999, y: -9999, on: false };
+  private ptr = { x: -9999, y: -9999, on: false, ui: false };
   private raf = 0;
   private last = 0;
   private lastSy = 0;
@@ -104,6 +108,7 @@ export class Sky {
         inner: el.querySelector<HTMLElement>('.sec-inner') ?? el,
         fig,
         scene: (fig && o.scenes[fig.dataset.diagram ?? '']) || null,
+        dissolve: el.hasAttribute('data-dissolve'),
         top: 0, height: 0, innerDx: 0, innerDy: 0,
         box: { x: 0, y: 0, scale: 0 },
         sample: null, start: 0, count: 0, dStart: 0, dCount: 0, live: false,
@@ -137,7 +142,7 @@ export class Sky {
     this.measureViewport();
     this.lastWidth = this.vw;
     this.measureSections();
-    for (const s of this.secs) s.sample = sampleSection(s.el);
+    for (const s of this.secs) s.sample = s.dissolve ? sampleSection(s.el) : null;
     this.layout(true);
 
     // Sections already in view start solid, so the hand-off from DOM text is invisible.
@@ -316,7 +321,7 @@ export class Sky {
     this.resampleTimer = window.setTimeout(() => {
       if (!this.dirty.size) return;
       this.measureSections();
-      for (const i of this.dirty) this.secs[i].sample = sampleSection(this.secs[i].el);
+      for (const i of this.dirty) if (this.secs[i].dissolve) this.secs[i].sample = sampleSection(this.secs[i].el);
       this.dirty.clear();
       this.layout(false);
       if (this.reduced) this.drawStatic();
@@ -341,6 +346,8 @@ export class Sky {
 
   private onScroll = (): void => {
     this.wake();
+    // Content moves under a still pointer: re-check what it's over.
+    if (this.ptr.on) this.ptr.ui = this.overUi(document.elementFromPoint(this.ptr.x, this.ptr.y));
     if (this.reduced) {
       const sy = window.scrollY;
       this.cb.onVisibility(this.secs.map((s) => visibility(s.top - sy, s.height, this.vh)));
@@ -352,6 +359,7 @@ export class Sky {
     this.ptr.y = ev.clientY;
     // Mouse and pen hover attract; a finger attracts only while it is down.
     this.ptr.on = ev.pointerType !== 'touch' || ev.type === 'pointerdown' || ev.buttons > 0;
+    this.ptr.ui = this.overUi(ev.target);
     this.wake();
   };
 
@@ -361,6 +369,10 @@ export class Sky {
     this.ptr.x = this.ptr.y = -9999;
     this.wake();
   };
+
+  private overUi(t: EventTarget | null): boolean {
+    return t instanceof Element && t.closest(INTERACTIVE) !== null;
+  }
 
   private onVisibilityChange = (): void => {
     if (document.hidden) {
@@ -422,7 +434,7 @@ export class Sky {
     }
     if (transitioning) this.wake();
 
-    const mag = this.ptr.on;
+    const mag = this.ptr.on && !this.ptr.ui;
     const px = this.ptr.x;
     const py = this.ptr.y;
     e.step({
@@ -521,7 +533,7 @@ export class Sky {
   /** Push --solid, --v and the pointer hole into CSS for sections that changed. */
   private writeCss(): void {
     const sy = window.scrollY;
-    const mag = this.ptr.on && !this.reduced;
+    const mag = this.ptr.on && !this.ptr.ui && !this.reduced;
     for (const s of this.secs) {
       const solid = Math.round(s.solid * 100) / 100;
       if (solid !== s.cssSolid) {
@@ -533,7 +545,7 @@ export class Sky {
         s.el.style.setProperty('--v', String(v));
         s.cssV = v;
       }
-      const near = mag && s.v > 0 && this.ptr.y > s.top - sy - HOLE && this.ptr.y < s.top - sy + s.height + HOLE;
+      const near = mag && s.dissolve && s.v > 0 && this.ptr.y > s.top - sy - HOLE && this.ptr.y < s.top - sy + s.height + HOLE;
       if (near) {
         s.inner.style.setProperty('--px', `${this.ptr.x - s.innerDx}px`);
         s.inner.style.setProperty('--py', `${this.ptr.y - (s.top - sy + s.innerDy)}px`);
