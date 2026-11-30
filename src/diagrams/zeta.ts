@@ -9,8 +9,8 @@ import { arc, clamp01, dot, lerp, poly, seg, span, TAU, type Prim, type Scene } 
 const T_MAX = 52;
 const STEP = 0.01;
 const SWEEP_TAU = 51;
-const SWEEP = 25;
-const CYCLE = 27;
+const SWEEP = 18.5;
+const CYCLE = 20;
 const RATE = SWEEP_TAU / SWEEP;
 const ZEROS = [14.1347, 21.022, 25.0109, 30.4249, 32.9351, 37.5862, 40.9187, 43.3271, 48.0052, 49.7738];
 
@@ -104,7 +104,7 @@ const phase = (t: number) => {
 };
 
 export const zeta: Scene = {
-  still: 21,
+  still: 12,
   prims(t) {
     const out: Prim[] = [];
     const { tau, fade } = phase(t);

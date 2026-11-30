@@ -21,10 +21,8 @@ export const sections: Section[] = [
     links: [
       { label: 'GitHub', href: 'https://github.com/mdv314' },
       { label: 'LinkedIn', href: 'https://linkedin.com/in/maanavdamaraju' },
-      /* TODO(owner) */
-      { label: 'Resume PDF', href: null },
     ],
     diagram: 'contact',
-    diagramAlt: 'A five-star constellation sending rings outward from its brightest star.',
+    diagramAlt: 'A continuous Fourier transform: a signal wound around a circle at a sweeping frequency, its centre of mass tracing out a spectrum that peaks at each component frequency.',
   },
 ];

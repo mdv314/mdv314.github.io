@@ -141,6 +141,6 @@ export const sections: Section[] = [
       },
     ],
     diagram: 'projects',
-    diagramAlt: 'A three-by-three field of project stars with signals travelling between them.',
+    diagramAlt: 'An animated merge sort: bars split into runs and merge back in order until the whole row is sorted.',
   },
 ];

@@ -6,7 +6,8 @@ import type { Prim, Scene } from './prims';
 import { rag } from './rag';
 import { resume } from './resume';
 import { signals } from './signals';
-import { contact, projects } from './small';
+import { fourier } from './fourier';
+import { mergesort } from './mergesort';
 import { zeta } from './zeta';
 
 export type { Prim, Scene } from './prims';
@@ -20,9 +21,9 @@ export const scenes: Record<string, Scene> = {
   research: burgers,
   'resume-studio': resume,
   codesnap,
-  projects,
+  projects: mergesort,
   about: dipper,
-  contact,
+  contact: fourier,
 };
 
 const TONE_CLASS: Record<Prim['tone'], string> = { line: 'd-line', faint: 'd-faint', gold: 'd-gold', node: 'd-node' };
